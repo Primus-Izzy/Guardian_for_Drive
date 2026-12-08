@@ -71,7 +71,7 @@
             color: #3c4043;
         }
 
-        select {
+        select, input[type="text"] {
             width: 100%;
             padding: 8px 12px;
             border: 1px solid #dadce0;
@@ -82,7 +82,7 @@
             transition: border-color 0.2s;
         }
 
-        select:focus {
+        select:focus, input[type="text"]:focus {
             outline: none;
             border-color: #1a73e8;
             box-shadow: 0 0 0 1px #1a73e8;
@@ -90,7 +90,7 @@
 
         .checkbox-group {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 8px;
             margin-bottom: 10px;
         }
@@ -101,7 +101,7 @@
 
         .checkbox-group input[type="checkbox"] {
             width: auto;
-            margin: 0;
+            margin: 4px 0 0 0;
         }
 
         .checkbox-group label {
@@ -203,23 +203,23 @@
                             <option value="1000">1000 files (Complete)</option>
                             <option value="2000">2000 files (Deep Scan)</option>
                         </select>
-                        <div class="help-text">Applies to scheduled audits. Larger scans take longer and may hit Apps Script time limits.</div>
+                        <div class="help-text">Used by the Audit Report menu item and by scheduled audits, and preselected in the sidebar. A scan stops after about 4.5 minutes and lists the folders it did not reach, so large scans may finish incomplete.</div>
                     </div>
 
                     <div class="checkbox-group">
                         <input type="checkbox" id="includeSharedFiles">
-                        <label for="includeSharedFiles">Include shared files in scans</label>
+                        <label for="includeSharedFiles">Include files owned by other people</label>
                     </div>
 
                     <div class="checkbox-group">
-                        <input type="checkbox" id="riskAnalysisEnabled">
-                        <label for="riskAnalysisEnabled">Perform risk analysis</label>
+                        <input type="checkbox" id="includeNoRiskFiles">
+                        <label for="includeNoRiskFiles">Detailed reports: list every file checked, not only risky ones</label>
                     </div>
 
                     <div class="form-group">
                         <label for="organizationDomain">Organisation Domain</label>
                         <input type="text" id="organizationDomain" placeholder="example.com">
-                        <div class="help-text">Used to tell internal collaborators from external ones. Leave blank if you do not have a work domain — external-sharing classification is then switched off rather than flagging every collaborator.</div>
+                        <div class="help-text">Used to tell internal collaborators from external ones (only the part after the @). Leave blank to use the domain of your Google account. With a personal account (gmail.com and similar) and no domain here, external-sharing checks are switched off rather than flagging every collaborator.</div>
                     </div>
                 </div>
             </div>
@@ -235,6 +235,8 @@
                     <div class="help-text">Sent to your Google account email after each scheduled audit completes.</div>
                 </div>
             </div>
+
+            <div class="help-text" style="margin-bottom: 12px;">These settings belong to your Google account: they apply in every spreadsheet where you use Guardian, and to your scheduled audits.</div>
 
             <div class="button-group">
                 <button class="button" id="saveBtn" onclick="saveSettings()">Save Settings</button>
@@ -263,7 +265,7 @@
                     }
 
                     document.getElementById('includeSharedFiles').checked = settings.includeSharedFiles !== false;
-                    document.getElementById('riskAnalysisEnabled').checked = settings.riskAnalysisEnabled !== false;
+                    document.getElementById('includeNoRiskFiles').checked = settings.includeNoRiskFiles === true;
                     document.getElementById('emailNotifications').checked = settings.emailNotifications !== false;
                     document.getElementById('organizationDomain').value = settings.organizationDomain || '';
                 })
@@ -280,7 +282,7 @@
             const newSettings = {
                 maxFilesPerScan: parseInt(document.getElementById('maxFilesPerScan').value, 10),
                 includeSharedFiles: document.getElementById('includeSharedFiles').checked,
-                riskAnalysisEnabled: document.getElementById('riskAnalysisEnabled').checked,
+                includeNoRiskFiles: document.getElementById('includeNoRiskFiles').checked,
                 emailNotifications: document.getElementById('emailNotifications').checked,
                 organizationDomain: document.getElementById('organizationDomain').value.trim().replace(/^@/, '')
             };
@@ -293,6 +295,7 @@
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Save Settings';
                     if (result && result.success) {
+                        document.getElementById('organizationDomain').value = result.settings.organizationDomain || '';
                         showAlert('Settings saved.', 'success');
                     } else {
                         showAlert('Failed to save settings: ' + ((result && result.error) || 'unknown error'), 'error');
@@ -306,10 +309,16 @@
                 .updateUserSettings(newSettings);
         }
 
+        // Success messages fade; errors stay until the next message.
+        let alertTimer = null;
         function showAlert(message, type) {
             const area = document.getElementById('alertArea');
+            if (alertTimer) clearTimeout(alertTimer);
+            alertTimer = null;
             area.innerHTML = '<div class="alert ' + escapeHtml(type) + '">' + escapeHtml(message) + '</div>';
-            setTimeout(function() { area.innerHTML = ''; }, 6000);
+            if (type === 'success') {
+                alertTimer = setTimeout(function() { area.innerHTML = ''; }, 6000);
+            }
         }
     </script>
 </body>

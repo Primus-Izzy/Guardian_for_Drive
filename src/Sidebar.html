@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
     <base target="_top">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Guardian - Security Scanner</title>
-    
+
     <style>
         * {
             margin: 0;
@@ -25,7 +25,7 @@
         .header {
             background: linear-gradient(135deg, #d93025 0%, #ea4335 100%);
             color: white;
-            padding: 16px;
+            padding: 14px 12px;
             border-bottom: 1px solid #e0e0e0;
             position: sticky;
             top: 0;
@@ -54,7 +54,7 @@
         }
 
         .container {
-            padding: 16px;
+            padding: 12px;
             max-width: 100%;
         }
 
@@ -62,27 +62,28 @@
             background: white;
             border: 1px solid #e0e0e0;
             border-radius: 8px;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
             overflow: hidden;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
         .section-header {
             background: #f8f9fa;
-            padding: 12px 16px;
+            padding: 10px 12px;
             border-bottom: 1px solid #e0e0e0;
             font-weight: 500;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 8px;
         }
 
         .section-content {
-            padding: 16px;
+            padding: 12px;
         }
 
         .form-group {
-            margin-bottom: 16px;
+            margin-bottom: 12px;
         }
 
         .form-group:last-child {
@@ -98,7 +99,7 @@
 
         input, select, textarea {
             width: 100%;
-            padding: 8px 12px;
+            padding: 8px 10px;
             border: 1px solid #dadce0;
             border-radius: 4px;
             font-size: 14px;
@@ -117,10 +118,11 @@
             background: #1a73e8;
             color: white;
             border: none;
-            padding: 8px 16px;
+            padding: 8px 14px;
             border-radius: 4px;
             font-size: 14px;
             font-weight: 500;
+            font-family: inherit;
             cursor: pointer;
             transition: background-color 0.2s;
             display: inline-flex;
@@ -150,12 +152,14 @@
             background: #f8f9fa;
         }
 
-        .button.danger {
-            background: #ea4335;
+        .button.secondary:disabled {
+            color: #9aa0a6;
         }
 
-        .button.danger:hover {
-            background: #d33b2c;
+        .button.small {
+            padding: 4px 10px;
+            min-height: 28px;
+            font-size: 13px;
         }
 
         .button.success {
@@ -164,6 +168,11 @@
 
         .button.success:hover {
             background: #137333;
+        }
+
+        .button.success:disabled {
+            background: #f1f3f4;
+            color: #5f6368;
         }
 
         .button-group {
@@ -175,13 +184,13 @@
         .folder-list {
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            max-height: 200px;
+            max-height: 180px;
             overflow-y: auto;
             background: white;
         }
 
         .folder-item {
-            padding: 12px;
+            padding: 8px 10px;
             border-bottom: 1px solid #f1f3f4;
             cursor: pointer;
             transition: background-color 0.2s;
@@ -207,68 +216,72 @@
             height: 16px;
             margin-right: 8px;
             color: #5f6368;
+            flex-shrink: 0;
         }
 
         .folder-name {
             font-weight: 500;
             color: #202124;
+            word-break: break-word;
         }
 
         .folder-path {
             font-size: 12px;
             color: #5f6368;
             margin-top: 2px;
+            word-break: break-word;
         }
 
         .progress-section {
             background: #f8f9fa;
             border: 1px solid #e0e0e0;
             border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
+            padding: 12px;
+            margin-bottom: 12px;
             display: none;
-        }
-
-        .progress-bar {
-            background: #e0e0e0;
-            border-radius: 4px;
-            height: 8px;
-            overflow: hidden;
-            margin: 8px 0;
-        }
-
-        .progress-fill {
-            background: #34a853;
-            height: 100%;
-            width: 0%;
-            transition: width 0.3s ease;
+            text-align: center;
         }
 
         .progress-text {
             font-size: 13px;
+            color: #3c4043;
+        }
+
+        .elapsed-text {
+            font-size: 12px;
             color: #5f6368;
-            text-align: center;
+            margin-top: 4px;
+        }
+
+        .results-section {
+            display: none;
+            margin-bottom: 12px;
+        }
+
+        /* Keep revealed sections clear of the sticky header. */
+        #alertArea, .progress-section, .results-section {
+            scroll-margin-top: 64px;
         }
 
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
         .stat-card {
             background: white;
             border: 1px solid #e0e0e0;
             border-radius: 8px;
-            padding: 16px;
+            padding: 10px;
             text-align: center;
         }
 
         .stat-number {
             font-size: 20px;
             font-weight: 500;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
 
         .stat-number.high-risk {
@@ -276,11 +289,7 @@
         }
 
         .stat-number.medium-risk {
-            color: #f9ab00;
-        }
-
-        .stat-number.low-risk {
-            color: #34a853;
+            color: #e37400;
         }
 
         .stat-label {
@@ -290,13 +299,58 @@
             font-weight: 500;
         }
 
+        .result-summary {
+            font-size: 13px;
+            color: #3c4043;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            word-break: break-word;
+        }
+
+        .caveats {
+            margin-top: 8px;
+            padding: 10px 10px 10px 26px;
+            background: #fef7e0;
+            border: 1px solid #fdd663;
+            border-radius: 8px;
+            color: #b06000;
+            font-size: 12px;
+        }
+
+        .caveats li {
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+
+        .caveats li:last-child {
+            margin-bottom: 0;
+        }
+
         .alert {
-            padding: 12px 16px;
+            padding: 10px 12px;
             border-radius: 4px;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
             display: flex;
             align-items: flex-start;
             gap: 8px;
+            font-size: 13px;
+        }
+
+        .alert .alert-message {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .alert .alert-close {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 2px;
         }
 
         .alert.success {
@@ -320,19 +374,18 @@
         .alert.warning {
             background: #fef7e0;
             border: 1px solid #fdd663;
-            color: #e8710a;
+            color: #b06000;
         }
 
         .scan-options {
             background: #f8f9fa;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            padding: 16px;
-            margin-bottom: 16px;
+            padding: 10px;
         }
 
         .scan-options h4 {
-            margin: 0 0 12px 0;
+            margin: 0 0 8px 0;
             font-size: 14px;
             font-weight: 500;
             color: #202124;
@@ -340,7 +393,7 @@
 
         .checkbox-group {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 8px;
             margin-bottom: 8px;
         }
@@ -351,25 +404,26 @@
 
         .checkbox-group input[type="checkbox"] {
             width: auto;
-            margin: 0;
+            margin: 3px 0 0 0;
         }
 
         .checkbox-group label {
             margin: 0;
             font-weight: normal;
             cursor: pointer;
+            font-size: 13px;
         }
 
         .risk-legend {
             background: white;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            padding: 12px;
-            margin-bottom: 16px;
+            padding: 10px;
+            margin-bottom: 12px;
         }
 
         .risk-legend h4 {
-            margin: 0 0 8px 0;
+            margin: 0 0 6px 0;
             font-size: 13px;
             font-weight: 500;
             color: #202124;
@@ -391,6 +445,7 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
+            flex-shrink: 0;
         }
 
         .risk-dot.high {
@@ -402,19 +457,24 @@
         }
 
         .risk-dot.low {
-            background: #34a853;
+            background: #fdd663;
         }
 
-        .loading {
-            display: none;
+        .risk-dot.unknown {
+            background: #9aa0a6;
+        }
+
+        .loading-inline {
             text-align: center;
-            padding: 20px;
+            padding: 16px;
+            color: #5f6368;
+            font-size: 13px;
         }
 
         .spinner {
             width: 24px;
             height: 24px;
-            border: 2px solid #f1f3f4;
+            border: 2px solid #e0e0e0;
             border-top: 2px solid #1a73e8;
             border-radius: 50%;
             animation: spin 1s linear infinite;
@@ -427,14 +487,14 @@
         }
 
         .scan-history {
-            max-height: 200px;
+            max-height: 220px;
             overflow-y: auto;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
         }
 
         .history-item {
-            padding: 12px;
+            padding: 8px 10px;
             border-bottom: 1px solid #f1f3f4;
             font-size: 13px;
         }
@@ -446,49 +506,62 @@
         .history-date {
             font-weight: 500;
             color: #202124;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
+            word-break: break-word;
         }
 
         .history-stats {
             color: #5f6368;
+            font-size: 12px;
+        }
+
+        .history-stats .incomplete {
+            color: #b06000;
+            font-weight: 500;
         }
 
         .empty-state {
             text-align: center;
-            padding: 40px 20px;
+            padding: 24px 12px;
             color: #5f6368;
         }
 
         .empty-state .icon {
-            width: 48px;
-            height: 48px;
-            margin: 0 auto 12px;
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 8px;
             background: #f1f3f4;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
+            font-size: 20px;
+        }
+
+        .empty-detail {
+            font-size: 12px;
+            margin-top: 6px;
+            word-break: break-word;
         }
 
         .quick-actions {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
         }
 
         .quick-action {
-            padding: 12px;
+            padding: 8px;
             background: white;
             border: 1px solid #e0e0e0;
             border-radius: 8px;
             text-align: center;
             cursor: pointer;
             transition: all 0.2s;
-            text-decoration: none;
             color: #5f6368;
             font-size: 12px;
+            font-family: inherit;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -500,9 +573,16 @@
             background: #f8f9ff;
         }
 
+        .quick-action:disabled {
+            cursor: not-allowed;
+            color: #9aa0a6;
+            background: #f8f9fa;
+            border-color: #e0e0e0;
+        }
+
         .quick-action .icon {
-            font-size: 20px;
-            margin-bottom: 4px;
+            font-size: 18px;
+            margin-bottom: 2px;
         }
 
         .help-text {
@@ -532,24 +612,26 @@
     </div>
 
     <div class="container">
+        <div id="alertArea"></div>
+
         <!-- Quick Actions -->
         <div class="quick-actions">
-            <div class="quick-action" onclick="runQuickScan()">
+            <button type="button" class="quick-action scan-trigger" id="quickScanAction" onclick="runQuickScan()">
                 <span class="icon">⚡</span>
                 <span>Quick Scan</span>
-            </div>
-            <div class="quick-action" onclick="openSettings()">
+            </button>
+            <button type="button" class="quick-action" onclick="openSettings()">
                 <span class="icon">⚙️</span>
                 <span>Settings</span>
-            </div>
-            <div class="quick-action" onclick="openScheduler()">
+            </button>
+            <button type="button" class="quick-action" onclick="openScheduler()">
                 <span class="icon">⏰</span>
                 <span>Schedule</span>
-            </div>
-            <div class="quick-action" onclick="viewHistory()">
+            </button>
+            <button type="button" class="quick-action" onclick="viewHistory()">
                 <span class="icon">📊</span>
                 <span>History</span>
-            </div>
+            </button>
         </div>
 
         <!-- Risk Level Legend -->
@@ -557,34 +639,42 @@
             <h4>🎯 Risk Levels</h4>
             <div class="risk-item">
                 <div class="risk-dot high"></div>
-                <span>High: Public files, major security risks</span>
+                <span>High: anyone with the link, or anyone on the web</span>
             </div>
             <div class="risk-item">
                 <div class="risk-dot medium"></div>
-                <span>Medium: External sharing, too many editors</span>
+                <span>Medium: shared outside your domain, more than 10 editors</span>
             </div>
             <div class="risk-item">
                 <div class="risk-dot low"></div>
-                <span>Low: Large sharing scope, minor issues</span>
+                <span>Low: shared with more than 20 people</span>
+            </div>
+            <div class="risk-item">
+                <div class="risk-dot unknown"></div>
+                <span>Not checked: the sharing could not be read</span>
             </div>
         </div>
 
         <!-- Folder Selection -->
         <div class="section">
             <div class="section-header">
-                <span>📁 Select Folder to Scan</span>
-                <button class="button secondary" onclick="refreshFolders()">Refresh</button>
+                <span>📁 Folder to Scan</span>
+                <button type="button" class="button secondary small" onclick="refreshFolders()">Refresh</button>
             </div>
             <div class="section-content">
                 <div id="folderList" class="folder-list">
-                    <div class="loading">
+                    <div class="loading-inline">
                         <div class="spinner"></div>
                         <div>Loading folders...</div>
                     </div>
                 </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="folderLink">Or paste a folder link</label>
+                    <input type="text" id="folderLink" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off">
+                </div>
                 <div class="help-text">
-                    💡 Select a folder to scan, or choose "My Drive (Root)" to scan all your files.
-                    Large folders may take longer to scan.
+                    💡 The list shows My Drive and its top-level folders. Choose "My Drive (Root)" to scan
+                    all your files, or paste the link of any folder (it is used instead of the list).
                 </div>
             </div>
         </div>
@@ -600,7 +690,7 @@
                     <select id="maxFiles">
                         <option value="100">100 files (Quick)</option>
                         <option value="500" selected>500 files (Recommended)</option>
-                        <option value="1000">1000 files (Complete)</option>
+                        <option value="1000">1000 files</option>
                         <option value="2000">2000 files (Deep Scan)</option>
                     </select>
                 </div>
@@ -609,29 +699,27 @@
                     <h4>🔍 Analysis Options</h4>
                     <div class="checkbox-group">
                         <input type="checkbox" id="includeShared" checked>
-                        <label for="includeShared">Include shared files</label>
-                    </div>
-                    <div class="checkbox-group">
-                        <input type="checkbox" id="riskAnalysis" checked>
-                        <label for="riskAnalysis">Perform risk analysis</label>
+                        <label for="includeShared">Include files owned by other people</label>
                     </div>
                     <div class="checkbox-group">
                         <input type="checkbox" id="detailedReport">
-                        <label for="detailedReport">Generate detailed report</label>
+                        <label for="detailedReport">Detailed report: list every file checked, not only risky ones</label>
                     </div>
                 </div>
+                <div class="help-text">A scan stops after about 4.5 minutes and lists the folders it did not reach.</div>
             </div>
         </div>
 
         <!-- Scan Progress -->
-        <div class="progress-section" id="progressSection">
-            <h4>🔄 Scanning Progress</h4>
-            <div class="progress-bar">
-                <div class="progress-fill" id="progressFill"></div>
-            </div>
-            <div class="progress-text" id="progressText">Initializing scan...</div>
-            
-            <div id="scanResults" class="stats-grid hidden">
+        <div class="progress-section" id="progressSection" aria-live="polite">
+            <div class="spinner"></div>
+            <div class="progress-text" id="progressText">Scanning...</div>
+            <div class="elapsed-text" id="elapsedText"></div>
+        </div>
+
+        <!-- Scan Results -->
+        <div class="results-section" id="resultsSection">
+            <div class="stats-grid">
                 <div class="stat-card">
                     <div class="stat-number high-risk" id="highRiskCount">0</div>
                     <div class="stat-label">High Risk</div>
@@ -642,13 +730,15 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-number" id="publicCount">0</div>
-                    <div class="stat-label">Public Files</div>
+                    <div class="stat-label">Public Links</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-number" id="externalCount">0</div>
                     <div class="stat-label">External Sharing</div>
                 </div>
             </div>
+            <div class="result-summary" id="resultSummary"></div>
+            <ul class="caveats hidden" id="resultCaveats"></ul>
         </div>
 
         <!-- Actions -->
@@ -658,10 +748,10 @@
             </div>
             <div class="section-content">
                 <div class="button-group">
-                    <button class="button success" onclick="startSecurityScan()" id="scanBtn" disabled>
+                    <button type="button" class="button success" onclick="startSecurityScan()" id="scanBtn" disabled>
                         Start Security Scan
                     </button>
-                    <button class="button secondary" onclick="runQuickScan()">
+                    <button type="button" class="button secondary scan-trigger" id="quickScanBtn" onclick="runQuickScan()">
                         Quick Scan (100 files)
                     </button>
                 </div>
@@ -669,8 +759,8 @@
                 <div class="help-text">
                     💡 <strong>Tips:</strong><br>
                     • Start with a quick scan to get familiar with the tool<br>
-                    • Review the audit report sheet after scanning<br>
-                    • Use the "Actions" column in reports to fix issues<br>
+                    • Each scan writes a report sheet in this spreadsheet<br>
+                    • To fix sharing, select rows in the report, then choose Extensions &gt; Guardian for Drive &gt; Fix Permissions<br>
                     • Schedule regular scans for ongoing security monitoring
                 </div>
             </div>
@@ -680,24 +770,14 @@
         <div class="section">
             <div class="section-header">
                 <span>📋 Recent Scans</span>
-                <button class="button secondary" onclick="refreshHistory()">Refresh</button>
+                <button type="button" class="button secondary small" onclick="refreshHistory()">Refresh</button>
             </div>
             <div class="section-content">
                 <div class="scan-history" id="scanHistory">
-                    <div class="empty-state">
-                        <div class="icon">📊</div>
-                        <div>No scan history yet</div>
-                        <div style="font-size: 12px; margin-top: 8px;">Run your first security scan to see results here</div>
-                    </div>
+                    <div class="loading-inline">Loading recent scans...</div>
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- Loading Overlay -->
-    <div class="loading" id="loadingOverlay">
-        <div class="spinner"></div>
-        <div id="loadingText">Loading...</div>
     </div>
 
     <script>
@@ -705,6 +785,8 @@
         let selectedFolder = null;
         let folders = [];
         let scanInProgress = false;
+        let elapsedTimer = null;
+        let alertTimer = null;
 
         // Initialize the sidebar
         document.addEventListener('DOMContentLoaded', function() {
@@ -712,278 +794,215 @@
         });
 
         function initializeSidebar() {
+            setupEventListeners();
+            loadSavedOptions();
             loadDriveFolders();
             loadScanHistory();
-            setupEventListeners();
         }
 
         function setupEventListeners() {
-            // No additional event listeners needed for now
+            document.getElementById('folderList').addEventListener('click', function(event) {
+                const item = event.target.closest('.folder-item');
+                if (item) selectFolder(item.getAttribute('data-folder-id'), false);
+            });
+            document.getElementById('folderLink').addEventListener('input', updateScanButton);
+        }
+
+        // Preselect the scan options saved in Settings.
+        function loadSavedOptions() {
+            google.script.run
+                .withSuccessHandler(function(settings) {
+                    if (!settings) return;
+                    const select = document.getElementById('maxFiles');
+                    const maxFiles = String(settings.maxFilesPerScan || 500);
+                    if (Array.prototype.some.call(select.options, function(option) { return option.value === maxFiles; })) {
+                        select.value = maxFiles;
+                    }
+                    document.getElementById('includeShared').checked = settings.includeSharedFiles !== false;
+                    document.getElementById('detailedReport').checked = settings.includeNoRiskFiles === true;
+                })
+                .withFailureHandler(function(error) {
+                    showAlert('Your saved settings could not be loaded (' + errorText(error) + '), so the defaults are shown.', 'warning');
+                })
+                .getUserSettings();
         }
 
         function loadDriveFolders() {
             const folderList = document.getElementById('folderList');
-            folderList.innerHTML = '<div class="loading"><div class="spinner"></div><div>Loading folders...</div></div>';
+            folderList.innerHTML = '<div class="loading-inline"><div class="spinner"></div><div>Loading folders...</div></div>';
+            selectedFolder = null;
+            updateScanButton();
 
             google.script.run
                 .withSuccessHandler(function(folderData) {
-                    folders = folderData;
-                    displayFolders(folderData);
-                    
+                    folders = folderData || [];
+                    displayFolders(folders);
+
                     // Auto-select root folder
-                    if (folderData.length > 0) {
-                        selectFolder(folderData[0].id);
+                    if (folders.length > 0) {
+                        selectFolder(folders[0].id, true);
                     }
                 })
                 .withFailureHandler(function(error) {
-                    console.error('Error loading folders:', error);
-                    folderList.innerHTML = `
-                        <div class="empty-state">
-                            <div class="icon">❌</div>
-                            <div>Error loading folders</div>
-                            <div style="font-size: 12px; margin-top: 8px;">Please check permissions and try again</div>
-                        </div>
-                    `;
+                    folders = [];
+                    folderList.innerHTML =
+                        '<div class="empty-state">' +
+                            '<div class="icon">❌</div>' +
+                            '<div>Could not load your folders</div>' +
+                            '<div class="empty-detail">' + escapeHtml(errorText(error)) + '</div>' +
+                        '</div>';
+                    updateScanButton();
                 })
                 .getDriveFolders();
         }
 
         function displayFolders(folderData) {
             const folderList = document.getElementById('folderList');
-            
+
             if (!folderData || folderData.length === 0) {
-                folderList.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">📁</div>
-                        <div>No folders found</div>
-                        <div style="font-size: 12px; margin-top: 8px;">Check your Drive permissions</div>
-                    </div>
-                `;
+                folderList.innerHTML =
+                    '<div class="empty-state">' +
+                        '<div class="icon">📁</div>' +
+                        '<div>No folders found</div>' +
+                        '<div class="empty-detail">Paste a folder link below instead.</div>' +
+                    '</div>';
                 return;
             }
 
             let html = '';
-            folderData.forEach(folder => {
-                html += `
-                    <div class="folder-item" data-folder-id="${folder.id}" onclick="selectFolder('${folder.id}')">
-                        <div class="folder-icon">📁</div>
-                        <div>
-                            <div class="folder-name">${escapeHtml(folder.name)}</div>
-                            <div class="folder-path">${escapeHtml(folder.path)}</div>
-                        </div>
-                    </div>
-                `;
+            folderData.forEach(function(folder) {
+                html +=
+                    '<div class="folder-item" data-folder-id="' + escapeHtml(folder.id) + '">' +
+                        '<div class="folder-icon">📁</div>' +
+                        '<div>' +
+                            '<div class="folder-name">' + escapeHtml(folder.name) + '</div>' +
+                            '<div class="folder-path">' + escapeHtml(folder.path) + '</div>' +
+                        '</div>' +
+                    '</div>';
             });
 
             folderList.innerHTML = html;
         }
 
-        function selectFolder(folderId) {
+        function selectFolder(folderId, quiet) {
+            const folder = folders.find(function(f) { return f.id === folderId; });
+            if (!folder) return;
+            selectedFolder = folder;
+
             // Update UI
-            document.querySelectorAll('.folder-item').forEach(item => {
-                item.classList.remove('selected');
+            document.querySelectorAll('.folder-item').forEach(function(item) {
+                item.classList.toggle('selected', item.getAttribute('data-folder-id') === folderId);
             });
-            document.querySelector(`[data-folder-id="${folderId}"]`).classList.add('selected');
-            
-            // Update selected folder
-            selectedFolder = folders.find(f => f.id === folderId);
-            
-            // Enable scan button
-            document.getElementById('scanBtn').disabled = false;
-            
-            showAlert(`Selected folder: ${selectedFolder.name}`, 'info');
+            updateScanButton();
+
+            if (!quiet) showAlert('Selected folder: ' + folder.name, 'info');
+        }
+
+        function updateScanButton() {
+            const hasTarget = !!selectedFolder || document.getElementById('folderLink').value.trim() !== '';
+            document.getElementById('scanBtn').disabled = scanInProgress || !hasTarget;
         }
 
         function refreshFolders() {
             loadDriveFolders();
-            showAlert('Refreshing folder list...', 'info');
         }
 
         function startSecurityScan() {
-            if (!selectedFolder || scanInProgress) {
-                showAlert('Please select a folder first', 'error');
+            if (scanInProgress) return;
+            const link = document.getElementById('folderLink').value.trim();
+            if (!link && !selectedFolder) {
+                showAlert('Select a folder or paste a folder link first.', 'error');
                 return;
             }
 
-            scanInProgress = true;
-            document.getElementById('scanBtn').disabled = true;
-            document.getElementById('progressSection').style.display = 'block';
-            
-            const maxFiles = parseInt(document.getElementById('maxFiles').value);
-            const includeShared = document.getElementById('includeShared').checked;
-            const riskAnalysis = document.getElementById('riskAnalysis').checked;
-            const detailedReport = document.getElementById('detailedReport').checked;
-            
             const options = {
-                maxFiles: maxFiles,
-                includeShared: includeShared,
-                riskAnalysis: riskAnalysis
+                maxFiles: parseInt(document.getElementById('maxFiles').value, 10),
+                includeShared: document.getElementById('includeShared').checked,
+                includeAll: document.getElementById('detailedReport').checked
             };
-
-            showAlert('Starting security scan...', 'info');
-            updateProgress(10, 'Initializing scan...');
-            
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    scanInProgress = false;
-                    document.getElementById('scanBtn').disabled = false;
-                    
-                    if (result.success) {
-                        updateProgress(100, 'Scan completed successfully!');
-                        displayScanResults(result);
-                        
-                        // Create audit sheet
-                        if (result.files && result.files.length > 0) {
-                            const sheetName = detailedReport ? 
-                                `Detailed Security Audit ${new Date().toLocaleDateString()}` :
-                                `Security Scan ${new Date().toLocaleDateString()}`;
-                            
-                            createAuditSheet(result.files, sheetName);
-                        }
-                        
-                        const caveats = scanCaveatText(result);
-                        showAlert(
-                            `Scan completed! Found ${result.riskyFiles} security issues. Check the audit sheet for details.` +
-                            (caveats ? ' ' + caveats : ''),
-                            caveats ? 'warning' : 'success');
-
-                        // Refresh history
-                        setTimeout(refreshHistory, 1000);
-                    } else {
-                        updateProgress(0, 'Scan failed');
-                        showAlert('Error during scan: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    scanInProgress = false;
-                    document.getElementById('scanBtn').disabled = false;
-                    updateProgress(0, 'Scan failed');
-                    console.error('Error during scan:', error);
-                    showAlert('Error during security scan', 'error');
-                })
-                .scanDriveFolder(selectedFolder.id, options);
-
-            // Simulate progress updates
-            simulateScanProgress();
+            const label = link ? 'the pasted folder' : '"' + selectedFolder.name + '"';
+            runScan(link || selectedFolder.id, options, 'Scanning ' + label + ' (up to ' + options.maxFiles + ' files)...');
         }
 
         function runQuickScan() {
-            const quickOptions = {
-                maxFiles: 100,
-                includeShared: true,
-                riskAnalysis: true
-            };
+            if (scanInProgress) return;
+            runScan('root', {
+                quick: true,
+                includeShared: document.getElementById('includeShared').checked
+            }, 'Quick scan: checking the first 100 files of My Drive...');
+        }
 
-            scanInProgress = true;
-            document.getElementById('progressSection').style.display = 'block';
-            updateProgress(20, 'Running quick scan...');
-            
+        function runScan(target, options, text) {
+            setScanning(true, text);
+            document.getElementById('resultsSection').style.display = 'none';
+
             google.script.run
                 .withSuccessHandler(function(result) {
-                    scanInProgress = false;
-                    
-                    if (result.success) {
-                        updateProgress(100, 'Quick scan completed!');
-                        displayScanResults(result);
-                        
-                        if (result.files && result.files.length > 0) {
-                            createAuditSheet(result.files, 'Quick Security Scan');
-                        }
-                        
-                        const quickCaveats = scanCaveatText(result);
-                        showAlert(
-                            `Quick scan completed! Found ${result.riskyFiles} security issues.` +
-                            (quickCaveats ? ' ' + quickCaveats : ''),
-                            quickCaveats ? 'warning' : 'success');
-                        setTimeout(refreshHistory, 1000);
-                    } else {
-                        updateProgress(0, 'Quick scan failed');
-                        showAlert('Error during quick scan: ' + result.error, 'error');
+                    setScanning(false);
+                    if (!result || !result.success) {
+                        showAlert('The scan failed: ' + ((result && result.error) || 'no result was returned.'), 'error');
+                        return;
                     }
+                    displayScanResults(result);
+                    const incomplete = result.caveats && result.caveats.length > 0;
+                    showAlert(incomplete ? 'Scan finished with warnings: see below.' : 'Scan complete. Report: the "' + result.sheetName + '" sheet.',
+                        incomplete ? 'warning' : 'success');
+                    loadScanHistory();
                 })
                 .withFailureHandler(function(error) {
-                    scanInProgress = false;
-                    updateProgress(0, 'Quick scan failed');
-                    console.error('Error during quick scan:', error);
-                    showAlert('Error during quick scan', 'error');
+                    setScanning(false);
+                    showAlert('The scan failed: ' + errorText(error), 'error');
                 })
-                .scanDriveFolder('root', quickOptions);
+                .runSecurityScan(target, options);
         }
 
-        function simulateScanProgress() {
-            let progress = 10;
-            const progressTexts = [
-                'Scanning files and folders...',
-                'Analyzing permissions...',
-                'Identifying security risks...',
-                'Processing results...',
-                'Generating report...'
-            ];
-            
-            const interval = setInterval(() => {
-                if (progress < 90 && scanInProgress) {
-                    progress += Math.random() * 15;
-                    const textIndex = Math.floor((progress / 100) * progressTexts.length);
-                    updateProgress(progress, progressTexts[Math.min(textIndex, progressTexts.length - 1)]);
-                } else {
-                    clearInterval(interval);
-                }
-            }, 1000);
-        }
-
-        function updateProgress(percentage, text) {
-            document.getElementById('progressFill').style.width = Math.min(percentage, 100) + '%';
-            document.getElementById('progressText').textContent = text;
+        // Shows real elapsed time while the server works; there is no fake percentage.
+        function setScanning(on, text) {
+            scanInProgress = on;
+            document.getElementById('progressSection').style.display = on ? 'block' : 'none';
+            if (elapsedTimer) {
+                clearInterval(elapsedTimer);
+                elapsedTimer = null;
+            }
+            if (on) {
+                const started = Date.now();
+                reveal('progressSection');
+                document.getElementById('progressText').textContent = text;
+                document.getElementById('elapsedText').textContent = 'Running for 0 s';
+                elapsedTimer = setInterval(function() {
+                    document.getElementById('elapsedText').textContent =
+                        'Running for ' + Math.round((Date.now() - started) / 1000) + ' s';
+                }, 1000);
+            }
+            document.querySelectorAll('.scan-trigger').forEach(function(button) {
+                button.disabled = on;
+            });
+            updateScanButton();
         }
 
         function displayScanResults(result) {
-            const resultsDiv = document.getElementById('scanResults');
-            
-            // Count risk levels
-            const highRisk = result.files ? result.files.filter(f => f.riskLevel === 'HIGH').length : 0;
-            const mediumRisk = result.files ? result.files.filter(f => f.riskLevel === 'MEDIUM').length : 0;
-            
-            document.getElementById('highRiskCount').textContent = highRisk;
-            document.getElementById('mediumRiskCount').textContent = mediumRisk;
+            document.getElementById('highRiskCount').textContent = result.highRisk || 0;
+            document.getElementById('mediumRiskCount').textContent = result.mediumRisk || 0;
             document.getElementById('publicCount').textContent = result.publicFiles || 0;
             document.getElementById('externalCount').textContent = result.externallyShared || 0;
-            
-            resultsDiv.classList.remove('hidden');
-            resultsDiv.classList.add('fade-in');
+            document.getElementById('resultSummary').textContent = result.message || '';
 
+            // Never let a partial scan or a disabled check pass as a clean bill of health.
+            const caveats = document.getElementById('resultCaveats');
+            const notes = result.caveats || [];
+            caveats.innerHTML = notes.map(function(note) { return '<li>' + escapeHtml(note) + '</li>'; }).join('');
+            caveats.classList.toggle('hidden', notes.length === 0);
+
+            const section = document.getElementById('resultsSection');
+            section.style.display = 'block';
+            section.classList.add('fade-in');
+            reveal('resultsSection');
         }
 
-        // Never let a partial scan or a disabled check pass as a clean bill of health.
-        function scanCaveatText(result) {
-            const notes = [];
-
-            if (result.domainClassificationAvailable === false && result.domainNotice) {
-                notes.push(result.domainNotice);
-            }
-            if (result.truncated) {
-                let message = 'This scan did NOT cover everything: ' + (result.truncationReason || 'it stopped early.') +
-                    ' Scanned ' + (result.filesScanned || 0) + ' file(s) across ' +
-                    (result.foldersScanned || 0) + ' folder(s), folder depth limit ' + (result.maxDepth || '') + '.';
-                if (result.pendingFolderIds && result.pendingFolderIds.length) {
-                    message += ' ' + result.pendingFolderIds.length +
-                        ' folder(s) were never reached — scan them individually to finish the audit.';
-                }
-                notes.push(message);
-            }
-
-            return notes.join(' ');
-        }
-
-        function createAuditSheet(files, sheetName) {
-            google.script.run
-                .withSuccessHandler(function(sheet) {
-                    showAlert(`Audit report created in sheet: "${sheetName}"`, 'success');
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error creating audit sheet:', error);
-                    showAlert('Error creating audit sheet', 'error');
-                })
-                .createAuditSheet(files, sheetName);
+        // The sidebar is narrow and long: bring what just changed into view.
+        function reveal(id) {
+            const element = document.getElementById(id);
+            if (element && element.scrollIntoView) element.scrollIntoView({ block: 'start' });
         }
 
         function loadScanHistory() {
@@ -992,39 +1011,39 @@
                     displayScanHistory(history);
                 })
                 .withFailureHandler(function(error) {
-                    console.error('Error loading scan history:', error);
+                    document.getElementById('scanHistory').innerHTML =
+                        '<div class="empty-state"><div>Recent scans could not be loaded</div>' +
+                        '<div class="empty-detail">' + escapeHtml(errorText(error)) + '</div></div>';
                 })
                 .getScanHistory();
         }
 
         function displayScanHistory(history) {
             const historyContainer = document.getElementById('scanHistory');
-            
+
             if (!history || history.length === 0) {
-                historyContainer.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">📊</div>
-                        <div>No scan history yet</div>
-                        <div style="font-size: 12px; margin-top: 8px;">Run your first security scan to see results here</div>
-                    </div>
-                `;
+                historyContainer.innerHTML =
+                    '<div class="empty-state">' +
+                        '<div class="icon">📊</div>' +
+                        '<div>No scan history yet</div>' +
+                        '<div class="empty-detail">Run your first security scan to see results here</div>' +
+                    '</div>';
                 return;
             }
-            
+
             let html = '';
-            history.slice(0, 5).forEach(scan => {
-                const date = new Date(scan.timestamp).toLocaleString();
-                html += `
-                    <div class="history-item">
-                        <div class="history-date">${date}</div>
-                        <div class="history-stats">
-                            ${escapeHtml(scan.filesScanned)} files • ${escapeHtml(scan.riskyFiles)} risks • 
-                            ${escapeHtml(scan.publicFiles)} public • ${escapeHtml(scan.externallyShared)} external
-                        </div>
-                    </div>
-                `;
+            history.slice(0, 5).forEach(function(scan) {
+                html +=
+                    '<div class="history-item">' +
+                        '<div class="history-date">' + escapeHtml(scan.when) + ' · ' + escapeHtml(scan.folderName || 'My Drive') + '</div>' +
+                        '<div class="history-stats">' +
+                            escapeHtml(scan.filesScanned) + ' files • ' + escapeHtml(scan.riskyFiles) + ' risks • ' +
+                            escapeHtml(scan.publicFiles) + ' public • ' + escapeHtml(scan.externallyShared) + ' external' +
+                            (scan.truncated ? ' • <span class="incomplete">incomplete</span>' : '') +
+                        '</div>' +
+                    '</div>';
             });
-            
+
             historyContainer.innerHTML = html;
         }
 
@@ -1042,39 +1061,49 @@
                     showAlert(result.message, 'success');
                 })
                 .withFailureHandler(function(error) {
-                    showAlert('Could not open the history: ' + error.message, 'error');
+                    showAlert('Could not open the history: ' + errorText(error), 'error');
                 })
                 .exportScanHistory();
         }
 
         // Integration functions
         function openSettings() {
-            google.script.run.openSettings();
+            google.script.run
+                .withFailureHandler(function(error) {
+                    showAlert('Could not open Settings: ' + errorText(error), 'error');
+                })
+                .openSettings();
         }
 
         function openScheduler() {
-            google.script.run.openScheduler();
+            google.script.run
+                .withFailureHandler(function(error) {
+                    showAlert('Could not open the scheduler: ' + errorText(error), 'error');
+                })
+                .openScheduler();
         }
 
+        // Success and info messages fade after a few seconds; warnings and errors stay until closed.
         function showAlert(message, type) {
-            // Remove existing alerts
-            document.querySelectorAll('.alert').forEach(el => el.remove());
-            
-            const alert = document.createElement('div');
-            alert.className = `alert ${type}`;
-            alert.innerHTML = `
-                <span>${getAlertIcon(type)}</span>
-                <span>${escapeHtml(message)}</span>
-            `;
-            
-            document.querySelector('.container').insertBefore(alert, document.querySelector('.container').firstChild);
-            
-            // Auto-remove after 5 seconds
-            setTimeout(() => {
-                if (alert.parentNode) {
-                    alert.remove();
-                }
-            }, 5000);
+            const area = document.getElementById('alertArea');
+            if (alertTimer) {
+                clearTimeout(alertTimer);
+                alertTimer = null;
+            }
+            area.innerHTML =
+                '<div class="alert ' + escapeHtml(type) + '" role="' + (type === 'error' ? 'alert' : 'status') + '">' +
+                    '<span>' + getAlertIcon(type) + '</span>' +
+                    '<span class="alert-message">' + escapeHtml(message) + '</span>' +
+                    '<button type="button" class="alert-close" aria-label="Dismiss" onclick="dismissAlert()">×</button>' +
+                '</div>';
+            if (type === 'success' || type === 'info') {
+                alertTimer = setTimeout(dismissAlert, 6000);
+            }
+            if (type === 'error') reveal('alertArea');
+        }
+
+        function dismissAlert() {
+            document.getElementById('alertArea').innerHTML = '';
         }
 
         function getAlertIcon(type) {
@@ -1087,11 +1116,15 @@
             return icons[type] || 'ℹ️';
         }
 
+        function errorText(error) {
+            return String((error && error.message) || error || 'unknown error');
+        }
+
         function escapeHtml(text) {
-      return String(text == null ? '' : text).replace(/[&<>"']/g, function(c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-      });
-    }
+            return String(text == null ? '' : text).replace(/[&<>"']/g, function(c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
     </script>
 </body>
 </html>

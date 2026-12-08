@@ -71,7 +71,7 @@
             color: #3c4043;
         }
 
-        select {
+        select, input[type="text"] {
             width: 100%;
             padding: 8px 12px;
             border: 1px solid #dadce0;
@@ -82,7 +82,7 @@
             transition: border-color 0.2s;
         }
 
-        select:focus {
+        select:focus, input[type="text"]:focus {
             outline: none;
             border-color: #1a73e8;
             box-shadow: 0 0 0 1px #1a73e8;
@@ -159,6 +159,16 @@
             color: #1a73e8;
         }
 
+        .alert.warning {
+            background: #fef7e0;
+            border: 1px solid #fdd663;
+            color: #b06000;
+        }
+
+        .warning-text {
+            color: #d93025;
+        }
+
         .current-schedule {
             font-size: 13px;
             color: #3c4043;
@@ -231,6 +241,7 @@
                 <div class="form-group">
                     <label for="hour">Time of Day (approximate)</label>
                     <select id="hour"></select>
+                    <div class="help-text" id="timeZoneNote">Times are in this spreadsheet's time zone.</div>
                 </div>
 
                 <div class="form-group">
@@ -240,11 +251,18 @@
                     </select>
                 </div>
 
-                <div class="help-text">
-                    The audit runs automatically at roughly the selected hour, creates an audit
-                    sheet in this spreadsheet, and (if enabled in Settings) emails you the results.
-                    Saving a new schedule replaces any existing one.
+                <div class="form-group">
+                    <label for="folderLink">Or paste a folder link</label>
+                    <input type="text" id="folderLink" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off">
                 </div>
+
+                <div class="help-text">
+                    The audit runs as you, within about an hour of the selected time, writes a dated audit
+                    sheet in this spreadsheet and, if enabled in Settings, emails you a summary. It uses the
+                    scan size and options saved in Settings. This is your schedule for this spreadsheet:
+                    saving replaces it, and other people's schedules are not affected.
+                </div>
+                <div class="help-text" id="emailNote"></div>
             </div>
         </div>
 
@@ -291,14 +309,23 @@
                 .withSuccessHandler(displayCurrentSchedule)
                 .withFailureHandler(function(error) {
                     document.getElementById('currentSchedule').innerHTML =
-                        '<span class="none">Could not load current schedule: ' + escapeHtml(error.message || error) + '</span>';
+                        '<span class="warning-text">Could not load current schedule: ' + escapeHtml(error.message || error) + '</span>';
                 })
                 .getScheduleConfig();
         }
 
-        function displayCurrentSchedule(config) {
+        function displayCurrentSchedule(result) {
             const target = document.getElementById('currentSchedule');
             const removeBtn = document.getElementById('removeBtn');
+            const config = result && result.schedule;
+
+            if (result && result.timeZone) {
+                document.getElementById('timeZoneNote').textContent =
+                    'Times are in this spreadsheet\'s time zone (' + result.timeZone + ').';
+            }
+            document.getElementById('emailNote').textContent = result && result.emailNotifications === false ?
+                'Email summaries are off (turn them on in Settings).' :
+                'An email summary is sent to you after each scheduled audit (turn it off in Settings).';
 
             if (!config) {
                 target.innerHTML = '<span class="none">No scheduled audit is configured.</span>';
@@ -306,36 +333,43 @@
                 return;
             }
 
-            let when = escapeHtml(config.frequency || 'unknown');
-            if (config.frequency === 'weekly' && config.weekDay) {
-                when += ' on ' + escapeHtml(String(config.weekDay).charAt(0) + String(config.weekDay).slice(1).toLowerCase());
-            }
-            if (config.frequency === 'monthly' && config.monthDay) {
-                when += ' on day ' + escapeHtml(config.monthDay);
-            }
-            const hour = (config.hour === undefined || config.hour === null) ? 9 : config.hour;
-            when += ' around ' + escapeHtml((hour % 12 === 0 ? 12 : hour % 12) + ':00 ' + (hour < 12 ? 'AM' : 'PM'));
+            let html = '<strong>Runs ' + escapeHtml(config.description) + '</strong>';
 
-            let html = '<strong>Runs ' + when + '</strong><br>Folder: ' +
-                escapeHtml(config.folderName || config.folderId || 'My Drive (Root)');
+            if (config.createdText) {
+                html += '<br>Created: ' + escapeHtml(config.createdText);
+            }
 
-            if (config.created) {
-                html += '<br>Created: ' + escapeHtml(new Date(config.created).toLocaleString());
+            if (config.lastRun) {
+                html += '<br>Last run: ' + escapeHtml(config.lastRun.at) + ' - ' +
+                    (config.lastRun.ok ? 'completed' : '<span class="warning-text">failed</span>') +
+                    '<div class="help-text">' + escapeHtml(config.lastRun.message) + '</div>';
+            } else {
+                html += '<br>Last run: not yet';
             }
 
             if (config.triggerActive === false) {
-                html += '<br><span style="color: #d93025;">Warning: the underlying trigger is missing — this schedule will not run. Save it again or remove it.</span>';
+                html += '<br><span class="warning-text">Warning: the underlying trigger is missing, so this schedule will not run. Save it again or remove it.</span>';
             }
 
             target.innerHTML = html;
             removeBtn.classList.remove('hidden');
 
             // Pre-fill the form with the saved values
-            if (config.frequency) document.getElementById('frequency').value = config.frequency;
-            if (config.weekDay) document.getElementById('weekDay').value = config.weekDay;
-            if (config.monthDay) document.getElementById('monthDay').value = String(config.monthDay);
-            document.getElementById('hour').value = String(hour);
+            document.getElementById('frequency').value = config.frequency;
+            document.getElementById('weekDay').value = config.weekDay || 'MONDAY';
+            document.getElementById('monthDay').value = String(config.monthDay || 1);
+            document.getElementById('hour').value = String(config.hour);
+            selectFolderOption(config.folderId, config.folderName);
             updateFrequencyFields();
+        }
+
+        // Shows the scheduled folder in the list, adding it when it is not a top-level folder.
+        function selectFolderOption(folderId, folderName) {
+            if (!folderId) return;
+            const select = document.getElementById('folderSelect');
+            const exists = Array.prototype.some.call(select.options, function(option) { return option.value === folderId; });
+            if (!exists) select.add(new Option(folderName || folderId, folderId));
+            select.value = folderId;
         }
 
         function loadFolders() {
@@ -343,10 +377,13 @@
                 .withSuccessHandler(function(folders) {
                     if (!folders || folders.length === 0) return;
                     const select = document.getElementById('folderSelect');
+                    const current = select.value;
+                    const currentText = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : '';
                     select.innerHTML = '';
                     folders.forEach(folder => {
                         select.add(new Option(folder.name, folder.id));
                     });
+                    if (current && current !== 'root') selectFolderOption(current, currentText);
                 })
                 .withFailureHandler(function(error) {
                     // Keep the default "My Drive (Root)" option; just inform the user.
@@ -360,12 +397,11 @@
             const frequency = document.getElementById('frequency').value;
             const folderSelect = document.getElementById('folderSelect');
 
+            const link = document.getElementById('folderLink').value.trim();
             const config = {
                 frequency: frequency,
                 hour: parseInt(document.getElementById('hour').value, 10),
-                folderId: folderSelect.value || 'root',
-                folderName: folderSelect.options[folderSelect.selectedIndex] ?
-                    folderSelect.options[folderSelect.selectedIndex].text : 'My Drive (Root)'
+                folderId: link || folderSelect.value || 'root'
             };
 
             if (frequency === 'weekly') {
@@ -382,7 +418,8 @@
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Save Schedule';
                     if (result && result.success) {
-                        showAlert('Scheduled audit saved.', 'success');
+                        document.getElementById('folderLink').value = '';
+                        showAlert(result.message, 'success');
                         loadCurrentSchedule();
                     } else {
                         showAlert('Failed to save schedule: ' + ((result && result.error) || 'unknown error'), 'error');
@@ -406,7 +443,7 @@
                     removeBtn.disabled = false;
                     removeBtn.textContent = 'Remove Schedule';
                     if (result && result.success) {
-                        showAlert('Scheduled audit removed.', 'success');
+                        showAlert(result.message, 'success');
                         loadCurrentSchedule();
                     } else {
                         showAlert('Failed to remove schedule: ' + ((result && result.error) || 'unknown error'), 'error');
@@ -420,10 +457,16 @@
                 .removeScheduledAudit();
         }
 
+        // Success messages fade; errors stay until the next message.
+        let alertTimer = null;
         function showAlert(message, type) {
             const area = document.getElementById('alertArea');
+            if (alertTimer) clearTimeout(alertTimer);
+            alertTimer = null;
             area.innerHTML = '<div class="alert ' + escapeHtml(type) + '">' + escapeHtml(message) + '</div>';
-            setTimeout(function() { area.innerHTML = ''; }, 6000);
+            if (type === 'success') {
+                alertTimer = setTimeout(function() { area.innerHTML = ''; }, 6000);
+            }
         }
     </script>
 </body>

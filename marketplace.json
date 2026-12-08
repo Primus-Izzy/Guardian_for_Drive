@@ -1,0 +1,86 @@
+{
+  "name": "Guardian for Drive",
+  "tagline": "Audit Google Drive sharing from Sheets: find public links and outside access",
+  "shortDescription": "Scan a Drive folder for public links and outside collaborators, get a report sheet, and remove risky sharing after confirming exactly what will change. Scheduled audits included.",
+  "description": "Guardian for Drive checks who can open your Google Drive files, from a Google Sheets spreadsheet. Choose one of your folders, paste a folder link or pick all of My Drive, and Guardian checks every file and folder in it for links that anyone can open, collaborators outside your organisation, files with many editors and files shared very widely.\n\nEvery scan writes a report sheet: a summary with the counts and whether the scan was complete, then one row per risky item with its risk level, the reasons, its location, owner, sharing settings, collaborators, dates and link. A scan stops at the size you choose (100 to 2000 files), at eight folder levels or after about 4.5 minutes, and then says so: every folder it did not finish is listed with its link so you can scan it next, and items whose sharing cannot be read are marked Not checked, never safe.\n\nTo fix sharing, select rows in a report and choose Fix Permissions: turn off link sharing, change editors to viewers, or remove collaborators outside your domain. Guardian first lists exactly which access would be removed and changes nothing until you answer Yes. It then changes only what it listed, keeps your own access and the owner's, handles up to 25 items at a time and records each change in the report. There is no undo, so the confirmation is the safeguard.\n\nScheduled audits run daily, weekly or monthly at an hour in the spreadsheet's time zone, write a dated report and can email you a summary. The last 20 scans are kept in the scan history.\n\nTo read and change the sharing of files it did not create, Guardian needs Google's full Drive permission. It only reads the folders you scan and only changes sharing you confirm. It works only in the spreadsheet you open it in, never clears a sheet it did not write, calls no outside service and collects no analytics.",
+  "category": "Administration & management",
+  "features": [
+    "Scan a folder (from your folders or a pasted link) or all of My Drive, 100 to 2000 files at a time",
+    "Flags links anyone can open, collaborators outside your organisation, many editors and very wide sharing",
+    "A report sheet for every scan: risk, reasons, location, owner, sharing, collaborators, dates and link",
+    "Honest results: folders not fully scanned are listed with links, unreadable items are marked Not checked",
+    "Fix Permissions on selected rows: turn off link sharing, change editors to viewers or remove outside collaborators",
+    "Every fix is previewed and needs a Yes; only the listed access is removed and your own and the owner's access are kept",
+    "Up to 25 items per confirmation, with a Fix Status column recording each change",
+    "Scheduled daily, weekly or monthly audits in the spreadsheet's time zone, with an optional email summary",
+    "Scan history of the last 20 scans in the sidebar and on a sheet",
+    "Personal settings: default scan size, files owned by others, detailed reports and your organisation domain",
+    "Never clears a sheet it did not create; file names that look like formulas are stored as text"
+  ],
+  "howToUse": [
+    "Open a spreadsheet and choose Extensions > Guardian for Drive > Open Security Scanner.",
+    "Pick a folder in the list (or My Drive), or paste a folder link, choose the scan size and click Start Security Scan. Quick Scan checks the first 100 files of My Drive.",
+    "Read the counts and any warning in the sidebar and the report sheet that opens. If folders are listed as NOT SCANNED, paste their links and scan them next.",
+    "To fix sharing, select report rows and choose Extensions > Guardian for Drive > Fix Permissions, type 1, 2 or 3, read the list of access that will be removed and answer Yes or No.",
+    "Optionally use Schedule Audit for a regular audit with an email summary, and Settings for your defaults and organisation domain."
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/spreadsheets.currentonly",
+      "why": "Writes the report and scan history sheets in the spreadsheet where the add-on is used, and reads the report rows the user selects for Fix Permissions. It cannot access any other spreadsheet."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive",
+      "why": "Reads the sharing settings, owner and collaborators of the files and folders in the folder the user chooses to scan, lists the user's folders for the folder picker, and, only after the user confirms the exact list in Fix Permissions, turns off link sharing or removes collaborators on the items the user selected. The add-on audits files it did not create, which drive.file cannot reach, and drive.readonly cannot change sharing."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.send_mail",
+      "why": "Emails the user the summary of a scheduled audit, from the user's own account, through Apps Script's mail service. The add-on cannot read any mail."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.scriptapp",
+      "why": "Creates and removes the single time-driven trigger of the user's scheduled audit for this spreadsheet."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.container.ui",
+      "why": "Shows the Guardian for Drive menu, the sidebar and the Settings and Scheduler dialogs inside Google Sheets."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/userinfo.email",
+      "why": "Reads the user's email address to work out the organisation domain (to tell outside collaborators from colleagues), to tell which files the user owns and to send the scheduled audit summary to the user."
+    }
+  ],
+  "dataUse": [
+    "Guardian reads the names, locations, owners, dates, sharing settings and collaborator addresses of the files and folders in the folder the user chooses to scan, and the names of the user's folders for the folder picker.",
+    "Sharing is changed only through Fix Permissions, only on the report rows the user selects and only after the user confirms the exact list of access to be removed.",
+    "Reports and the exported scan history are written to the spreadsheet where the add-on is used, so anyone the spreadsheet is shared with can see the file names, links and collaborators in them. The history of the last 20 scans is stored in that spreadsheet's document properties.",
+    "The user's settings and scheduled audit are stored in the user's own user properties.",
+    "The only email sent is the summary of a scheduled audit, to the user, from the user's account.",
+    "No data is sent outside Google: the add-on calls no external services, loads no third-party scripts, fonts or trackers, and collects no analytics."
+  ],
+  "externalServices": [],
+  "keywords": [
+    "Google Drive security",
+    "Drive audit",
+    "sharing audit",
+    "public links",
+    "external sharing",
+    "file permissions",
+    "oversharing",
+    "Drive permissions",
+    "security report",
+    "scheduled audit",
+    "Google Workspace security",
+    "compliance"
+  ],
+  "screenshot": {
+    "open": "openSecurityScanner",
+    "sheet": "Quick Security Scan",
+    "setup": [
+      { "eval": "(function () { var clients = DriveApp.createFolder('Client projects (example)'); clients.createFile('Price list (example)', 'Example file', 'application/pdf').setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); clients.createFile('Contract draft (example)', 'Example file', 'application/pdf').addViewer('partner@outside-example.org'); clients.createFile('Team notes (example)', 'Example file', 'text/plain'); var marketing = DriveApp.createFolder('Marketing (example)'); marketing.createFile('Launch plan (example)', 'Example file', 'application/pdf').setSharing(DriveApp.Access.ANYONE, DriveApp.Permission.EDIT); var logos = marketing.createFile('Logo files (example)', 'Example file', 'image/png'); for (var i = 1; i <= 22; i++) logos.addViewer('colleague' + i + '@example.com'); })()" },
+      { "fn": "runSecurityScan", "args": ["root", { "quick": true }] }
+    ],
+    "clicks": ["#quickScanBtn"],
+    "scrollTo": "#resultsSection"
+  }
+}

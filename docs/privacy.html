@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · Guardian for Drive</title>
+<meta name="description" content="Privacy policy for the Guardian for Drive Google Sheets add-on.">
+<link rel="icon" href="assets/icon-128.png">
+<style>:root{--accent:hsl(93 65% 34%);--bg:#ffffff;--fg:#1d2330;--muted:#5b6475;--card:#f5f7fa;--line:#e3e7ee;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11141a;--fg:#e8ebf1;--muted:#a3abba;--card:#1a1f28;--line:#2a313d;--code:#232a35}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:var(--accent)}@media (prefers-color-scheme:dark){a{color:color-mix(in srgb,var(--accent) 55%,#fff)}}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line)}header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+header.top a.home{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:600}
+header.top nav{margin-left:auto;display:flex;gap:18px;font-size:15px}header.top nav a{color:var(--muted);text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr;gap:28px;padding:48px 0 24px}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}.hero p.lead{font-size:19px;color:var(--muted);margin:0 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn[aria-disabled=true]{opacity:.7;cursor:default}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.shot img{display:block;width:100%;height:auto}
+section{padding:28px 0;border-top:1px solid var(--line)}section h2{font-size:24px;margin:0 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+code{background:var(--code);padding:2px 6px;border-radius:6px;font-size:.85em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:26px 0 40px}
+.legal h1{font-size:34px;margin:36px 0 6px}.legal h2{font-size:21px;margin-top:30px}.legal p.meta{color:var(--muted)}
+.cat{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0 40px}
+.cat a.item{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none}
+.cat a.item:hover{border-color:var(--accent)}.cat .item p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--muted)}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="home" href="./"><img src="assets/icon-128.png" width="32" height="32" alt="">Guardian for Drive</a>
+<nav><a href="./#features">Features</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Primus-Izzy/Guardian_for_Drive">GitHub</a></nav>
+</div></header>
+<main class="wrap legal">
+<h1>Privacy Policy</h1>
+<p class="meta">Guardian for Drive · Effective December 1, 2026</p>
+<p>Guardian for Drive is a Google Sheets add-on. This policy explains what data it accesses, how that data is used, and what is stored. In short: <strong>Guardian for Drive runs entirely inside your Google account. The developer does not operate any server for it and does not collect, receive, sell or share your data.</strong></p>
+
+<h2>Data the add-on accesses</h2>
+<p>When you install Guardian for Drive, Google asks you to grant these permissions. Each is used only for the purpose shown:</p>
+<table><thead><tr><th>Permission</th><th>How it is used</th></tr></thead><tbody>
+<tr><td>View and manage the spreadsheet you use the add-on in</td><td>Writes the report and scan history sheets in the spreadsheet where the add-on is used, and reads the report rows the user selects for Fix Permissions. It cannot access any other spreadsheet.</td></tr>
+<tr><td>See, edit, create, and delete all of your Google Drive files</td><td>Reads the sharing settings, owner and collaborators of the files and folders in the folder the user chooses to scan, lists the user&#39;s folders for the folder picker, and, only after the user confirms the exact list in Fix Permissions, turns off link sharing or removes collaborators on the items the user selected. The add-on audits files it did not create, which drive.file cannot reach, and drive.readonly cannot change sharing.</td></tr>
+<tr><td>Send email as you</td><td>Emails the user the summary of a scheduled audit, from the user&#39;s own account, through Apps Script&#39;s mail service. The add-on cannot read any mail.</td></tr>
+<tr><td>Allow the add-on to run when you are not present (triggers)</td><td>Creates and removes the single time-driven trigger of the user&#39;s scheduled audit for this spreadsheet.</td></tr>
+<tr><td>Display and run third-party web content in prompts and sidebars inside Google applications</td><td>Shows the Guardian for Drive menu, the sidebar and the Settings and Scheduler dialogs inside Google Sheets.</td></tr>
+<tr><td>See your primary Google Account email address</td><td>Reads the user&#39;s email address to work out the organisation domain (to tell outside collaborators from colleagues), to tell which files the user owns and to send the scheduled audit summary to the user.</td></tr>
+</tbody></table>
+
+<h2>How data is used and stored</h2>
+<ul><li>Guardian reads the names, locations, owners, dates, sharing settings and collaborator addresses of the files and folders in the folder the user chooses to scan, and the names of the user&#39;s folders for the folder picker.</li><li>Sharing is changed only through Fix Permissions, only on the report rows the user selects and only after the user confirms the exact list of access to be removed.</li><li>Reports and the exported scan history are written to the spreadsheet where the add-on is used, so anyone the spreadsheet is shared with can see the file names, links and collaborators in them. The history of the last 20 scans is stored in that spreadsheet&#39;s document properties.</li><li>The user&#39;s settings and scheduled audit are stored in the user&#39;s own user properties.</li><li>The only email sent is the summary of a scheduled audit, to the user, from the user&#39;s account.</li><li>No data is sent outside Google: the add-on calls no external services, loads no third-party scripts, fonts or trackers, and collects no analytics.</li></ul>
+<p>Settings and working data are stored in your own Google account: in the spreadsheet itself or in Apps Script properties attached to the spreadsheet or to your account. Uninstalling the add-on stops all access; deleting the spreadsheet removes the data stored in it.</p>
+
+<h2>Third parties</h2>
+<p>Guardian for Drive does not send your data to any third party. All processing happens in Google Apps Script, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
+<p>Guardian for Drive contains no advertising, analytics or tracking code.</p>
+
+<h2>Google API Services User Data Policy</h2>
+<p>Guardian for Drive's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Data obtained through Google APIs is used only to provide the add-on's user-facing features, is not used for advertising, is not sold, and is not read by humans except with your explicit permission, for security purposes, or to comply with the law.</p>
+
+<h2>Security</h2>
+<p>All data stays within Google's infrastructure and is protected by your Google account's security. The add-on requests only the narrowest permissions its features need. The full source code is public at <a href="https://github.com/Primus-Izzy/Guardian_for_Drive">github.com/Primus-Izzy/Guardian_for_Drive</a>, so anyone can verify this policy.</p>
+
+<h2>Children</h2>
+<p>Guardian for Drive is not directed at children under 13 and does not knowingly collect personal information from them.</p>
+
+<h2>Changes</h2>
+<p>Changes to this policy are published on this page and in the project's GitHub repository, with a new effective date.</p>
+
+<h2>Contact</h2>
+<p>Questions about privacy: <a href="https://github.com/Primus-Izzy/Guardian_for_Drive/issues">open an issue on GitHub</a>.</p>
+</main>
+<footer><div class="wrap">
+Guardian for Drive is open source under the MIT License. Not affiliated with or endorsed by Google. Google Sheets and Google Workspace are trademarks of Google LLC.
+<br><a href="https://primus-izzy.github.io/">All add-ons</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a> · <a href="https://github.com/Primus-Izzy/Guardian_for_Drive/issues">Support</a>
+</div></footer>
+</body>
+</html>

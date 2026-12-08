@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardian for Drive: Audit Google Drive sharing from Sheets: find public links and outside access</title>
+<meta name="description" content="Scan a Drive folder for public links and outside collaborators, get a report sheet, and remove risky sharing after confirming exactly what will change. Scheduled audits included.">
+<link rel="icon" href="assets/icon-128.png">
+<style>:root{--accent:hsl(93 65% 34%);--bg:#ffffff;--fg:#1d2330;--muted:#5b6475;--card:#f5f7fa;--line:#e3e7ee;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11141a;--fg:#e8ebf1;--muted:#a3abba;--card:#1a1f28;--line:#2a313d;--code:#232a35}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:var(--accent)}@media (prefers-color-scheme:dark){a{color:color-mix(in srgb,var(--accent) 55%,#fff)}}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line)}header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+header.top a.home{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:600}
+header.top nav{margin-left:auto;display:flex;gap:18px;font-size:15px}header.top nav a{color:var(--muted);text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr;gap:28px;padding:48px 0 24px}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}.hero p.lead{font-size:19px;color:var(--muted);margin:0 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn[aria-disabled=true]{opacity:.7;cursor:default}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.shot img{display:block;width:100%;height:auto}
+section{padding:28px 0;border-top:1px solid var(--line)}section h2{font-size:24px;margin:0 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+code{background:var(--code);padding:2px 6px;border-radius:6px;font-size:.85em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:26px 0 40px}
+.legal h1{font-size:34px;margin:36px 0 6px}.legal h2{font-size:21px;margin-top:30px}.legal p.meta{color:var(--muted)}
+.cat{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0 40px}
+.cat a.item{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none}
+.cat a.item:hover{border-color:var(--accent)}.cat .item p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--muted)}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="home" href="./"><img src="assets/icon-128.png" width="32" height="32" alt="">Guardian for Drive</a>
+<nav><a href="./#features">Features</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Primus-Izzy/Guardian_for_Drive">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<div class="hero">
+  <div>
+    <img src="assets/icon-128.png" width="72" height="72" alt="">
+    <h1>Guardian for Drive</h1>
+    <p class="lead">Audit Google Drive sharing from Sheets: find public links and outside access</p>
+    <div class="btns"><span class="btn primary" aria-disabled="true">Google Workspace Marketplace: coming soon</span><a class="btn" href="https://github.com/Primus-Izzy/Guardian_for_Drive">View source on GitHub</a></div>
+  </div>
+  <div class="shot"><img src="assets/screenshot-1.png" width="1280" height="800" alt="Guardian for Drive sidebar in a spreadsheet"></div>
+</div>
+<section><p>Guardian for Drive checks who can open your Google Drive files, from a Google Sheets spreadsheet. Choose one of your folders, paste a folder link or pick all of My Drive, and Guardian checks every file and folder in it for links that anyone can open, collaborators outside your organisation, files with many editors and files shared very widely.</p><p>Every scan writes a report sheet: a summary with the counts and whether the scan was complete, then one row per risky item with its risk level, the reasons, its location, owner, sharing settings, collaborators, dates and link. A scan stops at the size you choose (100 to 2000 files), at eight folder levels or after about 4.5 minutes, and then says so: every folder it did not finish is listed with its link so you can scan it next, and items whose sharing cannot be read are marked Not checked, never safe.</p><p>To fix sharing, select rows in a report and choose Fix Permissions: turn off link sharing, change editors to viewers, or remove collaborators outside your domain. Guardian first lists exactly which access would be removed and changes nothing until you answer Yes. It then changes only what it listed, keeps your own access and the owner&#39;s, handles up to 25 items at a time and records each change in the report. There is no undo, so the confirmation is the safeguard.</p><p>Scheduled audits run daily, weekly or monthly at an hour in the spreadsheet&#39;s time zone, write a dated report and can email you a summary. The last 20 scans are kept in the scan history.</p><p>To read and change the sharing of files it did not create, Guardian needs Google&#39;s full Drive permission. It only reads the folders you scan and only changes sharing you confirm. It works only in the spreadsheet you open it in, never clears a sheet it did not write, calls no outside service and collects no analytics.</p></section>
+<section id="features"><h2>Features</h2><div class="grid"><div class="card">Scan a folder (from your folders or a pasted link) or all of My Drive, 100 to 2000 files at a time</div><div class="card">Flags links anyone can open, collaborators outside your organisation, many editors and very wide sharing</div><div class="card">A report sheet for every scan: risk, reasons, location, owner, sharing, collaborators, dates and link</div><div class="card">Honest results: folders not fully scanned are listed with links, unreadable items are marked Not checked</div><div class="card">Fix Permissions on selected rows: turn off link sharing, change editors to viewers or remove outside collaborators</div><div class="card">Every fix is previewed and needs a Yes; only the listed access is removed and your own and the owner&#39;s access are kept</div><div class="card">Up to 25 items per confirmation, with a Fix Status column recording each change</div><div class="card">Scheduled daily, weekly or monthly audits in the spreadsheet&#39;s time zone, with an optional email summary</div><div class="card">Scan history of the last 20 scans in the sidebar and on a sheet</div><div class="card">Personal settings: default scan size, files owned by others, detailed reports and your organisation domain</div><div class="card">Never clears a sheet it did not create; file names that look like formulas are stored as text</div></div></section>
+<section id="how"><h2>How to use</h2><ol class="steps"><li>Open a spreadsheet and choose Extensions &gt; Guardian for Drive &gt; Open Security Scanner.</li><li>Pick a folder in the list (or My Drive), or paste a folder link, choose the scan size and click Start Security Scan. Quick Scan checks the first 100 files of My Drive.</li><li>Read the counts and any warning in the sidebar and the report sheet that opens. If folders are listed as NOT SCANNED, paste their links and scan them next.</li><li>To fix sharing, select report rows and choose Extensions &gt; Guardian for Drive &gt; Fix Permissions, type 1, 2 or 3, read the list of access that will be removed and answer Yes or No.</li><li>Optionally use Schedule Audit for a regular audit with an email summary, and Settings for your defaults and organisation domain.</li></ol></section>
+<section id="install"><h2>Install</h2>
+<p>Guardian for Drive is being reviewed for the Google Workspace Marketplace. Until then you can install it from source: the <a href="https://github.com/Primus-Izzy/Guardian_for_Drive#install">README</a> explains how, with or without developer tools.</p></section>
+<section id="permissions"><h2>Permissions</h2>
+<table><thead><tr><th>Google shows</th><th>Why Guardian for Drive needs it</th></tr></thead><tbody>
+<tr><td>View and manage the spreadsheet you use the add-on in<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>spreadsheets.<wbr>currentonly</code></td><td>Writes the report and scan history sheets in the spreadsheet where the add-on is used, and reads the report rows the user selects for Fix Permissions. It cannot access any other spreadsheet.</td></tr>
+<tr><td>See, edit, create, and delete all of your Google Drive files<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>drive</code></td><td>Reads the sharing settings, owner and collaborators of the files and folders in the folder the user chooses to scan, lists the user&#39;s folders for the folder picker, and, only after the user confirms the exact list in Fix Permissions, turns off link sharing or removes collaborators on the items the user selected. The add-on audits files it did not create, which drive.file cannot reach, and drive.readonly cannot change sharing.</td></tr>
+<tr><td>Send email as you<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>send_mail</code></td><td>Emails the user the summary of a scheduled audit, from the user&#39;s own account, through Apps Script&#39;s mail service. The add-on cannot read any mail.</td></tr>
+<tr><td>Allow the add-on to run when you are not present (triggers)<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>scriptapp</code></td><td>Creates and removes the single time-driven trigger of the user&#39;s scheduled audit for this spreadsheet.</td></tr>
+<tr><td>Display and run third-party web content in prompts and sidebars inside Google applications<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>container.<wbr>ui</code></td><td>Shows the Guardian for Drive menu, the sidebar and the Settings and Scheduler dialogs inside Google Sheets.</td></tr>
+<tr><td>See your primary Google Account email address<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>userinfo.<wbr>email</code></td><td>Reads the user&#39;s email address to work out the organisation domain (to tell outside collaborators from colleagues), to tell which files the user owns and to send the scheduled audit summary to the user.</td></tr>
+</tbody></table>
+<p>Read the <a href="privacy.html">privacy policy</a> for what happens to your data.</p></section>
+<section id="support"><h2>Support</h2><p>Questions, bugs and feature requests: <a href="https://github.com/Primus-Izzy/Guardian_for_Drive/issues">open an issue on GitHub</a>. Contributions are welcome.</p></section>
+</main>
+<footer><div class="wrap">
+Guardian for Drive is open source under the MIT License. Not affiliated with or endorsed by Google. Google Sheets and Google Workspace are trademarks of Google LLC.
+<br><a href="https://primus-izzy.github.io/">All add-ons</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a> · <a href="https://github.com/Primus-Izzy/Guardian_for_Drive/issues">Support</a>
+</div></footer>
+</body>
+</html>
