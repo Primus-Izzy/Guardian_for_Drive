@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <title>Guardian - Schedule Audits</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #202124;
+            background-color: #fafafa;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #d93025 0%, #ea4335 100%);
+            color: white;
+            padding: 12px 16px;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .container {
+            padding: 16px;
+        }
+
+        .section {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section-header {
+            background: #f8f9fa;
+            padding: 10px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: 500;
+        }
+
+        .section-content {
+            padding: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #3c4043;
+        }
+
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            transition: border-color 0.2s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 1px #1a73e8;
+        }
+
+        .button {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            min-height: 36px;
+        }
+
+        .button:hover {
+            background: #1557b0;
+        }
+
+        .button:disabled {
+            background: #f1f3f4;
+            color: #5f6368;
+            cursor: not-allowed;
+        }
+
+        .button.secondary {
+            background: white;
+            color: #1a73e8;
+            border: 1px solid #dadce0;
+        }
+
+        .button.secondary:hover {
+            background: #f8f9fa;
+        }
+
+        .button.danger {
+            background: #ea4335;
+        }
+
+        .button.danger:hover {
+            background: #d33b2c;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+
+        .alert.success {
+            background: #e8f5e8;
+            border: 1px solid #c3e6c3;
+            color: #137333;
+        }
+
+        .alert.error {
+            background: #fce8e6;
+            border: 1px solid #f9ab00;
+            color: #d93025;
+        }
+
+        .alert.info {
+            background: #e8f0fe;
+            border: 1px solid #aecbfa;
+            color: #1a73e8;
+        }
+
+        .current-schedule {
+            font-size: 13px;
+            color: #3c4043;
+        }
+
+        .current-schedule .none {
+            color: #5f6368;
+            font-style: italic;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⏰ Schedule Automated Audits</h1>
+    </div>
+
+    <div class="container">
+        <div id="alertArea"></div>
+
+        <!-- Current Schedule -->
+        <div class="section">
+            <div class="section-header">Current Schedule</div>
+            <div class="section-content">
+                <div id="currentSchedule" class="current-schedule">Loading current schedule...</div>
+            </div>
+        </div>
+
+        <!-- New Schedule -->
+        <div class="section">
+            <div class="section-header">Set Up Schedule</div>
+            <div class="section-content">
+                <div class="form-group">
+                    <label for="frequency">Frequency</label>
+                    <select id="frequency">
+                        <option value="daily">Daily</option>
+                        <option value="weekly" selected>Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="weekDayGroup">
+                    <label for="weekDay">Day of Week</label>
+                    <select id="weekDay">
+                        <option value="MONDAY" selected>Monday</option>
+                        <option value="TUESDAY">Tuesday</option>
+                        <option value="WEDNESDAY">Wednesday</option>
+                        <option value="THURSDAY">Thursday</option>
+                        <option value="FRIDAY">Friday</option>
+                        <option value="SATURDAY">Saturday</option>
+                        <option value="SUNDAY">Sunday</option>
+                    </select>
+                </div>
+
+                <div class="form-group hidden" id="monthDayGroup">
+                    <label for="monthDay">Day of Month</label>
+                    <select id="monthDay"></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="hour">Time of Day (approximate)</label>
+                    <select id="hour"></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="folderSelect">Folder to Audit</label>
+                    <select id="folderSelect">
+                        <option value="root">My Drive (Root)</option>
+                    </select>
+                </div>
+
+                <div class="help-text">
+                    The audit runs automatically at roughly the selected hour, creates an audit
+                    sheet in this spreadsheet, and (if enabled in Settings) emails you the results.
+                    Saving a new schedule replaces any existing one.
+                </div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="button" id="saveBtn" onclick="saveSchedule()">Save Schedule</button>
+            <button class="button danger hidden" id="removeBtn" onclick="removeSchedule()">Remove Schedule</button>
+            <button class="button secondary" onclick="google.script.host.close()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            populateTimeOptions();
+            loadCurrentSchedule();
+            loadFolders();
+            document.getElementById('frequency').addEventListener('change', updateFrequencyFields);
+        });
+
+        function populateTimeOptions() {
+            const hourSelect = document.getElementById('hour');
+            for (let h = 0; h < 24; h++) {
+                const label = (h % 12 === 0 ? 12 : h % 12) + ':00 ' + (h < 12 ? 'AM' : 'PM');
+                const option = new Option(label, String(h));
+                if (h === 9) option.selected = true;
+                hourSelect.add(option);
+            }
+
+            const monthDaySelect = document.getElementById('monthDay');
+            for (let d = 1; d <= 28; d++) {
+                monthDaySelect.add(new Option(String(d), String(d)));
+            }
+        }
+
+        function updateFrequencyFields() {
+            const frequency = document.getElementById('frequency').value;
+            document.getElementById('weekDayGroup').classList.toggle('hidden', frequency !== 'weekly');
+            document.getElementById('monthDayGroup').classList.toggle('hidden', frequency !== 'monthly');
+        }
+
+        function loadCurrentSchedule() {
+            google.script.run
+                .withSuccessHandler(displayCurrentSchedule)
+                .withFailureHandler(function(error) {
+                    document.getElementById('currentSchedule').innerHTML =
+                        '<span class="none">Could not load current schedule: ' + escapeHtml(error.message || error) + '</span>';
+                })
+                .getScheduleConfig();
+        }
+
+        function displayCurrentSchedule(config) {
+            const target = document.getElementById('currentSchedule');
+            const removeBtn = document.getElementById('removeBtn');
+
+            if (!config) {
+                target.innerHTML = '<span class="none">No scheduled audit is configured.</span>';
+                removeBtn.classList.add('hidden');
+                return;
+            }
+
+            let when = escapeHtml(config.frequency || 'unknown');
+            if (config.frequency === 'weekly' && config.weekDay) {
+                when += ' on ' + escapeHtml(String(config.weekDay).charAt(0) + String(config.weekDay).slice(1).toLowerCase());
+            }
+            if (config.frequency === 'monthly' && config.monthDay) {
+                when += ' on day ' + escapeHtml(config.monthDay);
+            }
+            const hour = (config.hour === undefined || config.hour === null) ? 9 : config.hour;
+            when += ' around ' + escapeHtml((hour % 12 === 0 ? 12 : hour % 12) + ':00 ' + (hour < 12 ? 'AM' : 'PM'));
+
+            let html = '<strong>Runs ' + when + '</strong><br>Folder: ' +
+                escapeHtml(config.folderName || config.folderId || 'My Drive (Root)');
+
+            if (config.created) {
+                html += '<br>Created: ' + escapeHtml(new Date(config.created).toLocaleString());
+            }
+
+            if (config.triggerActive === false) {
+                html += '<br><span style="color: #d93025;">Warning: the underlying trigger is missing — this schedule will not run. Save it again or remove it.</span>';
+            }
+
+            target.innerHTML = html;
+            removeBtn.classList.remove('hidden');
+
+            // Pre-fill the form with the saved values
+            if (config.frequency) document.getElementById('frequency').value = config.frequency;
+            if (config.weekDay) document.getElementById('weekDay').value = config.weekDay;
+            if (config.monthDay) document.getElementById('monthDay').value = String(config.monthDay);
+            document.getElementById('hour').value = String(hour);
+            updateFrequencyFields();
+        }
+
+        function loadFolders() {
+            google.script.run
+                .withSuccessHandler(function(folders) {
+                    if (!folders || folders.length === 0) return;
+                    const select = document.getElementById('folderSelect');
+                    select.innerHTML = '';
+                    folders.forEach(folder => {
+                        select.add(new Option(folder.name, folder.id));
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    // Keep the default "My Drive (Root)" option; just inform the user.
+                    showAlert('Could not load your Drive folders (' + (error.message || error) + '). You can still schedule an audit of My Drive.', 'info');
+                })
+                .getDriveFolders();
+        }
+
+        function saveSchedule() {
+            const saveBtn = document.getElementById('saveBtn');
+            const frequency = document.getElementById('frequency').value;
+            const folderSelect = document.getElementById('folderSelect');
+
+            const config = {
+                frequency: frequency,
+                hour: parseInt(document.getElementById('hour').value, 10),
+                folderId: folderSelect.value || 'root',
+                folderName: folderSelect.options[folderSelect.selectedIndex] ?
+                    folderSelect.options[folderSelect.selectedIndex].text : 'My Drive (Root)'
+            };
+
+            if (frequency === 'weekly') {
+                config.weekDay = document.getElementById('weekDay').value;
+            } else if (frequency === 'monthly') {
+                config.monthDay = parseInt(document.getElementById('monthDay').value, 10);
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Schedule';
+                    if (result && result.success) {
+                        showAlert('Scheduled audit saved.', 'success');
+                        loadCurrentSchedule();
+                    } else {
+                        showAlert('Failed to save schedule: ' + ((result && result.error) || 'unknown error'), 'error');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Schedule';
+                    showAlert('Failed to save schedule: ' + (error.message || error), 'error');
+                })
+                .createScheduledAudit(config);
+        }
+
+        function removeSchedule() {
+            const removeBtn = document.getElementById('removeBtn');
+            removeBtn.disabled = true;
+            removeBtn.textContent = 'Removing...';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    removeBtn.disabled = false;
+                    removeBtn.textContent = 'Remove Schedule';
+                    if (result && result.success) {
+                        showAlert('Scheduled audit removed.', 'success');
+                        loadCurrentSchedule();
+                    } else {
+                        showAlert('Failed to remove schedule: ' + ((result && result.error) || 'unknown error'), 'error');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    removeBtn.disabled = false;
+                    removeBtn.textContent = 'Remove Schedule';
+                    showAlert('Failed to remove schedule: ' + (error.message || error), 'error');
+                })
+                .removeScheduledAudit();
+        }
+
+        function showAlert(message, type) {
+            const area = document.getElementById('alertArea');
+            area.innerHTML = '<div class="alert ' + escapeHtml(type) + '">' + escapeHtml(message) + '</div>';
+            setTimeout(function() { area.innerHTML = ''; }, 6000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <title>Guardian Settings</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #202124;
+            background-color: #fafafa;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #d93025 0%, #ea4335 100%);
+            color: white;
+            padding: 12px 16px;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .container {
+            padding: 16px;
+        }
+
+        .section {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section-header {
+            background: #f8f9fa;
+            padding: 10px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: 500;
+        }
+
+        .section-content {
+            padding: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #3c4043;
+        }
+
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            transition: border-color 0.2s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 1px #1a73e8;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .checkbox-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .button {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            min-height: 36px;
+        }
+
+        .button:hover {
+            background: #1557b0;
+        }
+
+        .button:disabled {
+            background: #f1f3f4;
+            color: #5f6368;
+            cursor: not-allowed;
+        }
+
+        .button.secondary {
+            background: white;
+            color: #1a73e8;
+            border: 1px solid #dadce0;
+        }
+
+        .button.secondary:hover {
+            background: #f8f9fa;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+
+        .alert.success {
+            background: #e8f5e8;
+            border: 1px solid #c3e6c3;
+            color: #137333;
+        }
+
+        .alert.error {
+            background: #fce8e6;
+            border: 1px solid #f9ab00;
+            color: #d93025;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #5f6368;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚙️ Guardian Settings</h1>
+    </div>
+
+    <div class="container">
+        <div id="alertArea"></div>
+
+        <div id="loadingState" class="loading">Loading settings...</div>
+
+        <div id="settingsForm" style="display: none;">
+            <!-- Scan Settings -->
+            <div class="section">
+                <div class="section-header">Scan Settings</div>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="maxFilesPerScan">Maximum Files per Scan</label>
+                        <select id="maxFilesPerScan">
+                            <option value="100">100 files (Quick)</option>
+                            <option value="500">500 files (Recommended)</option>
+                            <option value="1000">1000 files (Complete)</option>
+                            <option value="2000">2000 files (Deep Scan)</option>
+                        </select>
+                        <div class="help-text">Applies to scheduled audits. Larger scans take longer and may hit Apps Script time limits.</div>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="includeSharedFiles">
+                        <label for="includeSharedFiles">Include shared files in scans</label>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="riskAnalysisEnabled">
+                        <label for="riskAnalysisEnabled">Perform risk analysis</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="organizationDomain">Organisation Domain</label>
+                        <input type="text" id="organizationDomain" placeholder="example.com">
+                        <div class="help-text">Used to tell internal collaborators from external ones. Leave blank if you do not have a work domain — external-sharing classification is then switched off rather than flagging every collaborator.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications -->
+            <div class="section">
+                <div class="section-header">Notifications</div>
+                <div class="section-content">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="emailNotifications">
+                        <label for="emailNotifications">Email me the results of scheduled audits</label>
+                    </div>
+                    <div class="help-text">Sent to your Google account email after each scheduled audit completes.</div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="button" id="saveBtn" onclick="saveSettings()">Save Settings</button>
+                <button class="button secondary" onclick="google.script.host.close()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+        });
+
+        function loadSettings() {
+            google.script.run
+                .withSuccessHandler(function(settings) {
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('settingsForm').style.display = 'block';
+
+                    const maxFiles = String(settings.maxFilesPerScan || 500);
+                    const maxFilesSelect = document.getElementById('maxFilesPerScan');
+                    if ([...maxFilesSelect.options].some(o => o.value === maxFiles)) {
+                        maxFilesSelect.value = maxFiles;
+                    }
+
+                    document.getElementById('includeSharedFiles').checked = settings.includeSharedFiles !== false;
+                    document.getElementById('riskAnalysisEnabled').checked = settings.riskAnalysisEnabled !== false;
+                    document.getElementById('emailNotifications').checked = settings.emailNotifications !== false;
+                    document.getElementById('organizationDomain').value = settings.organizationDomain || '';
+                })
+                .withFailureHandler(function(error) {
+                    document.getElementById('loadingState').textContent =
+                        'Could not load settings: ' + (error.message || error);
+                })
+                .getUserSettings();
+        }
+
+        function saveSettings() {
+            const saveBtn = document.getElementById('saveBtn');
+
+            const newSettings = {
+                maxFilesPerScan: parseInt(document.getElementById('maxFilesPerScan').value, 10),
+                includeSharedFiles: document.getElementById('includeSharedFiles').checked,
+                riskAnalysisEnabled: document.getElementById('riskAnalysisEnabled').checked,
+                emailNotifications: document.getElementById('emailNotifications').checked,
+                organizationDomain: document.getElementById('organizationDomain').value.trim().replace(/^@/, '')
+            };
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Settings';
+                    if (result && result.success) {
+                        showAlert('Settings saved.', 'success');
+                    } else {
+                        showAlert('Failed to save settings: ' + ((result && result.error) || 'unknown error'), 'error');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Settings';
+                    showAlert('Failed to save settings: ' + (error.message || error), 'error');
+                })
+                .updateUserSettings(newSettings);
+        }
+
+        function showAlert(message, type) {
+            const area = document.getElementById('alertArea');
+            area.innerHTML = '<div class="alert ' + escapeHtml(type) + '">' + escapeHtml(message) + '</div>';
+            setTimeout(function() { area.innerHTML = ''; }, 6000);
+        }
+    </script>
+</body>
+</html>

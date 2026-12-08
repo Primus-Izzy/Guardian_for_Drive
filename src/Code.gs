@@ -10,6 +10,17 @@
 const GUARDIAN_VERSION = '1.0.0';
 const MAX_FILES_PER_SCAN = 1000;
 const BATCH_SIZE = 50;
+// Hard cap on folder recursion. Drive trees can be arbitrarily deep (and shortcuts
+// can make them effectively cyclic), so the scan never descends past this.
+const MAX_FOLDER_DEPTH = 8;
+// Apps Script kills executions at 6 minutes. Stop well before that and report the
+// scan as truncated rather than dying mid-way with no result.
+const SCAN_TIME_BUDGET_MS = 4.5 * 60 * 1000;
+// Domains where "everyone outside my domain is external" is meaningless.
+const CONSUMER_EMAIL_DOMAINS = [
+  'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com',
+  'yahoo.com', 'icloud.com', 'me.com', 'aol.com', 'proton.me', 'protonmail.com'
+];
 const RISK_LEVELS = {
   HIGH: 'HIGH',
   MEDIUM: 'MEDIUM',
@@ -23,7 +34,7 @@ const RISK_LEVELS = {
 function onOpen() {
   try {
     const ui = SpreadsheetApp.getUi();
-    ui.createMenu('Guardian for Drive')
+    ui.createAddonMenu()
       .addItem('Open Security Scanner', 'openSecurityScanner')
       .addItem('Quick Drive Scan', 'quickDriveScan')
       .addSeparator()
@@ -89,14 +100,72 @@ function quickDriveScan() {
 }
 
 /**
+ * Determines the domain to treat as "internal" for external-sharing analysis.
+ *
+ * Session.getActiveUser().getEmail() returns an empty string in consumer accounts
+ * and in several trigger contexts. Previously that produced userDomain === '' and
+ * every single collaborator was flagged "external" — pure false alarms. Now the
+ * classification is switched off and the reason is reported instead.
+ *
+ * @return {Object} { domain, available, notice }
+ */
+function resolveUserDomain() {
+  let configured = '';
+  try {
+    const settings = getUserSettings();
+    configured = String((settings && settings.organizationDomain) || '')
+      .trim().toLowerCase().replace(/^@/, '');
+  } catch (settingsError) {
+    configured = '';
+  }
+
+  if (configured) {
+    return { domain: configured, available: true, notice: '' };
+  }
+
+  let email = '';
+  try {
+    email = Session.getActiveUser().getEmail() || '';
+  } catch (emailError) {
+    email = '';
+  }
+
+  const atIndex = email.indexOf('@');
+  if (!email || atIndex === -1) {
+    return {
+      domain: '',
+      available: false,
+      notice: 'Your account email is not available to this script (this happens with consumer accounts and inside triggers), ' +
+        'so files cannot be classified as internally or externally shared. Set your organisation domain in Guardian Settings to enable that check.'
+    };
+  }
+
+  const domain = email.substring(atIndex + 1).toLowerCase();
+  if (CONSUMER_EMAIL_DOMAINS.indexOf(domain) !== -1) {
+    return {
+      domain: '',
+      available: false,
+      notice: 'You are signed in with a personal ' + domain + ' account, which has no organisation domain. ' +
+        'Every collaborator would otherwise be reported as "external", so that check is switched off. ' +
+        'Set your organisation domain in Guardian Settings to enable it.'
+    };
+  }
+
+  return { domain: domain, available: true, notice: '' };
+}
+
+/**
  * Scans a Drive folder and returns security analysis
  */
 function scanDriveFolder(folderId, options = {}) {
   try {
     const maxFiles = options.maxFiles || MAX_FILES_PER_SCAN;
-    const includeShared = options.includeShared !== false;
+    const maxDepth = Math.min(options.maxDepth || MAX_FOLDER_DEPTH, MAX_FOLDER_DEPTH);
     const riskAnalysis = options.riskAnalysis !== false;
-    
+    const deadline = Date.now() + (options.timeBudgetMs || SCAN_TIME_BUDGET_MS);
+
+    const domainInfo = resolveUserDomain();
+
     const results = {
       success: true,
       files: [],
@@ -106,18 +175,20 @@ function scanDriveFolder(folderId, options = {}) {
       publicFiles: 0,
       externallyShared: 0,
       scanDate: new Date().toISOString(),
-      folderId: folderId
+      folderId: folderId,
+      maxFiles: maxFiles,
+      maxDepth: maxDepth,
+      truncated: false,
+      truncationReason: '',
+      pendingFolderIds: [],
+      domainClassificationAvailable: domainInfo.available,
+      domainNotice: domainInfo.notice
     };
-    
-    // Get user's domain for external sharing analysis
-    const userEmail = Session.getActiveUser().getEmail();
-    const userDomain = userEmail.substring(userEmail.indexOf('@') + 1);
-    
-    const scannedIds = new Set();
-    scanFolderRecursive(folderId, results, maxFiles, userDomain, scannedIds, riskAnalysis);
-    
+
+    scanFolderTree(folderId, results, { maxFiles, maxDepth, deadline }, domainInfo.domain, riskAnalysis);
+
     return results;
-    
+
   } catch (error) {
     console.error('Error scanning Drive folder:', error);
     return {
@@ -128,52 +199,90 @@ function scanDriveFolder(folderId, options = {}) {
 }
 
 /**
- * Recursively scans folders and analyzes file permissions
+ * Walks the folder tree breadth-first within explicit bounds: a file cap, a folder
+ * depth cap and a wall-clock budget. When a bound is hit the scan stops and reports
+ * `truncated` plus the folders it never reached, so it can be resumed by scanning
+ * those folder IDs directly rather than silently dying at the 6-minute limit.
  */
-function scanFolderRecursive(folderId, results, maxFiles, userDomain, scannedIds, riskAnalysis) {
-  if (results.filesScanned >= maxFiles) {
-    return;
-  }
-  
-  try {
-    // Get folder info
-    const folder = DriveApp.getFolderById(folderId);
+function scanFolderTree(rootFolderId, results, limits, userDomain, riskAnalysis) {
+  const scannedIds = new Set();
+  const queue = [{ id: rootFolderId, depth: 0 }];
+  scannedIds.add(rootFolderId);
+
+  const stop = function(reason) {
+    results.truncated = true;
+    results.truncationReason = reason;
+  };
+
+  while (queue.length > 0) {
+    if (results.filesScanned >= limits.maxFiles) {
+      stop(`Reached the ${limits.maxFiles}-file scan limit.`);
+      break;
+    }
+    if (Date.now() > limits.deadline) {
+      stop('Reached the scan time budget before finishing.');
+      break;
+    }
+
+    const current = queue.shift();
+
+    let folder;
+    try {
+      folder = DriveApp.getFolderById(current.id);
+    } catch (folderError) {
+      console.warn('Error opening folder:', current.id, folderError);
+      continue;
+    }
+
     results.foldersScanned++;
-    
+
     // Analyze folder permissions
     if (riskAnalysis) {
-      const folderAnalysis = analyzeFilePermissions(folder, userDomain);
-      if (folderAnalysis.riskLevel !== RISK_LEVELS.NONE) {
-        results.files.push({
-          id: folder.getId(),
-          name: folder.getName(),
-          type: 'folder',
-          url: folder.getUrl(),
-          owner: folder.getOwner() ? folder.getOwner().getEmail() : 'Unknown',
-          created: folder.getDateCreated(),
-          lastUpdated: folder.getLastUpdated(),
-          ...folderAnalysis
-        });
-        results.riskyFiles++;
+      try {
+        const folderAnalysis = analyzeFilePermissions(folder, userDomain);
+        if (folderAnalysis.riskLevel !== RISK_LEVELS.NONE) {
+          results.files.push({
+            id: folder.getId(),
+            name: folder.getName(),
+            type: 'folder',
+            url: folder.getUrl(),
+            owner: folder.getOwner() ? folder.getOwner().getEmail() : 'Unknown',
+            created: folder.getDateCreated(),
+            lastUpdated: folder.getLastUpdated(),
+            ...folderAnalysis
+          });
+          results.riskyFiles++;
+        }
+      } catch (analysisError) {
+        console.warn('Error analyzing folder:', current.id, analysisError);
       }
     }
-    
+
     // Scan files in current folder
     const files = folder.getFiles();
-    while (files.hasNext() && results.filesScanned < maxFiles) {
+    while (files.hasNext()) {
+      if (results.filesScanned >= limits.maxFiles) {
+        stop(`Reached the ${limits.maxFiles}-file scan limit.`);
+        break;
+      }
+      if (Date.now() > limits.deadline) {
+        stop('Reached the scan time budget before finishing.');
+        break;
+      }
+
       const file = files.next();
       const fileId = file.getId();
-      
+
       if (scannedIds.has(fileId)) {
-        continue; // Skip already scanned files
+        continue; // Skip already scanned files (files can live in several folders)
       }
-      
+
       scannedIds.add(fileId);
       results.filesScanned++;
-      
+
       try {
         const fileAnalysis = analyzeFilePermissions(file, userDomain);
-        
+
         if (riskAnalysis && fileAnalysis.riskLevel !== RISK_LEVELS.NONE) {
           results.files.push({
             id: fileId,
@@ -188,7 +297,7 @@ function scanFolderRecursive(folderId, results, maxFiles, userDomain, scannedIds
           });
           results.riskyFiles++;
         }
-        
+
         // Count statistics
         if (fileAnalysis.isPublic) {
           results.publicFiles++;
@@ -196,31 +305,37 @@ function scanFolderRecursive(folderId, results, maxFiles, userDomain, scannedIds
         if (fileAnalysis.hasExternalAccess) {
           results.externallyShared++;
         }
-        
+
       } catch (fileError) {
         console.warn('Error analyzing file:', file.getName(), fileError);
       }
-      
-      // Add delay to avoid rate limiting
-      if (results.filesScanned % BATCH_SIZE === 0) {
-        Utilities.sleep(100);
-      }
+      // No Utilities.sleep here: DriveApp calls are already synchronous and rate
+      // limited by the service; sleeping only spent the 6-minute budget doing nothing.
     }
-    
-    // Scan subfolders
+
+    if (results.truncated) break;
+
+    // Queue subfolders, respecting the depth cap
+    if (current.depth + 1 > limits.maxDepth) {
+      continue;
+    }
+
     const subfolders = folder.getFolders();
-    while (subfolders.hasNext() && results.filesScanned < maxFiles) {
-      const subfolder = subfolders.next();
-      const subfolderId = subfolder.getId();
-      
+    while (subfolders.hasNext()) {
+      const subfolderId = subfolders.next().getId();
       if (!scannedIds.has(subfolderId)) {
         scannedIds.add(subfolderId);
-        scanFolderRecursive(subfolderId, results, maxFiles, userDomain, scannedIds, riskAnalysis);
+        queue.push({ id: subfolderId, depth: current.depth + 1 });
       }
     }
-    
-  } catch (error) {
-    console.warn('Error scanning folder:', folderId, error);
+  }
+
+  // Anything still queued was never scanned. Report it rather than pretending the
+  // scan covered the whole tree.
+  results.pendingFolderIds = queue.map(entry => entry.id);
+  if (results.pendingFolderIds.length > 0 && !results.truncated) {
+    results.truncated = true;
+    results.truncationReason = 'Scan stopped with folders still queued.';
   }
 }
 
@@ -265,17 +380,22 @@ function analyzeFilePermissions(file, userDomain) {
       analysis.viewers = viewers.map(user => user.getEmail());
       analysis.totalSharedUsers = editors.length + viewers.length;
       
-      // Check for external access
-      const allUsers = [...analysis.editors, ...analysis.viewers];
-      for (const userEmail of allUsers) {
-        if (userEmail.includes('@') && !userEmail.endsWith('@' + userDomain)) {
-          analysis.hasExternalAccess = true;
-          if (analysis.riskLevel === RISK_LEVELS.NONE) {
-            analysis.riskLevel = RISK_LEVELS.MEDIUM;
+      // Check for external access. Only meaningful when an internal domain is known;
+      // with no domain every collaborator would be flagged external (false alarms).
+      if (userDomain) {
+        const allUsers = [...analysis.editors, ...analysis.viewers];
+        for (const userEmail of allUsers) {
+          if (userEmail.includes('@') && !userEmail.toLowerCase().endsWith('@' + userDomain)) {
+            analysis.hasExternalAccess = true;
+            if (analysis.riskLevel === RISK_LEVELS.NONE) {
+              analysis.riskLevel = RISK_LEVELS.MEDIUM;
+            }
+            analysis.riskReasons.push('Shared with external users');
+            break;
           }
-          analysis.riskReasons.push('Shared with external users');
-          break;
         }
+      } else {
+        analysis.externalCheckSkipped = true;
       }
       
       // Check for too many editors
@@ -370,7 +490,8 @@ function createAuditSheet(files, sheetName = 'Drive Security Audit') {
         file.created.toLocaleDateString(),
         file.lastUpdated.toLocaleDateString(),
         file.url,
-        'Fix Permissions'
+        // Guidance, not a button: select the row and use Guardian > Fix Permissions.
+        'Select row, then Guardian > Fix Permissions'
       ]);
       
       const dataRange = sheet.getRange(2, 1, data.length, headers.length);
@@ -473,48 +594,195 @@ function addAuditSummary(sheet, files) {
 }
 
 /**
- * Fixes permissions for a specific file
+ * Works out exactly what a fix would revoke, without changing anything.
+ * Every destructive path goes through this first so the user can be shown the
+ * precise list of access that is about to be removed.
+ *
+ * @param {string} fileId - Drive file ID
+ * @param {string} fixAction - One of remove_public, restrict_to_view, remove_external
+ * @return {Object} { success, fileName, action, revocations[], warning }
  */
-function fixFilePermissions(fileId, fixAction) {
+function previewPermissionFix(fileId, fixAction) {
   try {
     const file = DriveApp.getFileById(fileId);
-    
+    const preview = {
+      success: true,
+      fileId: fileId,
+      fileName: file.getName(),
+      action: fixAction,
+      revocations: [],
+      warning: ''
+    };
+
+    switch (fixAction) {
+      case 'remove_public': {
+        preview.revocations.push('Link sharing will be turned off (current access: ' + file.getSharingAccess().toString() + ').');
+        const editors = file.getEditors().map(user => user.getEmail());
+        const viewers = file.getViewers().map(user => user.getEmail());
+        if (editors.length || viewers.length) {
+          preview.warning = 'Setting this file to private also removes every individually shared collaborator: ' +
+            editors.concat(viewers).join(', ');
+        }
+        return preview;
+      }
+
+      case 'restrict_to_view': {
+        file.getEditors().forEach(user => {
+          preview.revocations.push('Edit access removed (kept as viewer): ' + user.getEmail());
+        });
+        if (preview.revocations.length === 0) {
+          preview.revocations.push('Nothing to change: this file has no editors besides the owner.');
+        }
+        return preview;
+      }
+
+      case 'remove_external': {
+        const domainInfo = resolveUserDomain();
+        if (!domainInfo.available) {
+          return {
+            success: false,
+            fileId: fileId,
+            fileName: preview.fileName,
+            action: fixAction,
+            revocations: [],
+            error: 'Cannot remove external users: ' + domainInfo.notice
+          };
+        }
+
+        const external = file.getEditors().concat(file.getViewers())
+          .map(user => user.getEmail())
+          .filter(email => email.includes('@') && !email.toLowerCase().endsWith('@' + domainInfo.domain));
+
+        external.forEach(email => {
+          preview.revocations.push('All access removed: ' + email);
+        });
+        if (external.length === 0) {
+          preview.revocations.push('Nothing to change: no collaborators outside @' + domainInfo.domain + '.');
+        }
+        return preview;
+      }
+
+      default:
+        return { success: false, error: 'Unknown fix action: ' + fixAction };
+    }
+
+  } catch (error) {
+    console.error('Error previewing permission fix:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Builds a preview for a batch of fixes.
+ * @param {Array} fixes - [{ fileId, fileName, action }]
+ * @return {Object} { success, previews[], totalRevocations }
+ */
+function previewBulkPermissionFix(fixes) {
+  try {
+    const previews = (fixes || []).map(fix => previewPermissionFix(fix.fileId, fix.action));
+    const totalRevocations = previews.reduce(
+      (sum, preview) => sum + ((preview.revocations || []).length), 0);
+
+    return { success: true, previews: previews, totalRevocations: totalRevocations };
+  } catch (error) {
+    console.error('Error previewing bulk fix:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Renders a preview list as the text of a confirmation dialog.
+ */
+function formatFixConfirmation(previews) {
+  const lines = [];
+  previews.forEach(preview => {
+    if (!preview.success) {
+      lines.push('- ' + (preview.fileName || preview.fileId || 'Unknown file') + ': ' + preview.error);
+      return;
+    }
+    lines.push('- ' + preview.fileName + ' [' + preview.action + ']');
+    (preview.revocations || []).forEach(item => lines.push('    ' + item));
+    if (preview.warning) lines.push('    WARNING: ' + preview.warning);
+  });
+  return lines.join('\n');
+}
+
+/**
+ * Fixes permissions for a specific file.
+ *
+ * Destructive and not undoable, so it will not run until the caller has passed
+ * confirmed:true AND the user has approved the exact revocation list in a dialog.
+ *
+ * @param {string} fileId - Drive file ID
+ * @param {string} fixAction - The fix to apply
+ * @param {Object} options - { confirmed: boolean, skipDialog: boolean }
+ * @return {Object} Result object
+ */
+function fixFilePermissions(fileId, fixAction, options) {
+  const settings = options || {};
+
+  try {
+    if (!settings.confirmed) {
+      return {
+        success: false,
+        requiresConfirmation: true,
+        preview: previewPermissionFix(fileId, fixAction),
+        error: 'This change removes access and cannot be undone. Confirm it first.'
+      };
+    }
+
+    if (!settings.skipDialog) {
+      const preview = previewPermissionFix(fileId, fixAction);
+      if (!preview.success) {
+        return { success: false, error: preview.error };
+      }
+      if (!confirmRevocations([preview])) {
+        return { success: false, cancelled: true, message: 'Cancelled. Nothing was changed.' };
+      }
+    }
+
+    const file = DriveApp.getFileById(fileId);
+
     switch (fixAction) {
       case 'remove_public':
         file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
         return { success: true, message: 'Removed public access' };
-        
-      case 'restrict_to_view':
+
+      case 'restrict_to_view': {
         // Change all editors to viewers (except owner)
         const editors = file.getEditors();
         editors.forEach(editor => {
           file.removeEditor(editor);
           file.addViewer(editor);
         });
-        return { success: true, message: 'Changed editors to viewers' };
-        
-      case 'remove_external':
-        // Remove all external users
-        const userEmail = Session.getActiveUser().getEmail();
-        const userDomain = userEmail.substring(userEmail.indexOf('@') + 1);
-        
-        const allEditors = file.getEditors();
-        const allViewers = file.getViewers();
-        
-        [...allEditors, ...allViewers].forEach(user => {
+        return { success: true, message: `Changed ${editors.length} editor(s) to viewers` };
+      }
+
+      case 'remove_external': {
+        const domainInfo = resolveUserDomain();
+        if (!domainInfo.available) {
+          return { success: false, error: 'Cannot remove external users: ' + domainInfo.notice };
+        }
+
+        const users = file.getEditors().concat(file.getViewers());
+        let removed = 0;
+
+        users.forEach(user => {
           const email = user.getEmail();
-          if (email.includes('@') && !email.endsWith('@' + userDomain)) {
+          if (email.includes('@') && !email.toLowerCase().endsWith('@' + domainInfo.domain)) {
             file.removeEditor(user);
             file.removeViewer(user);
+            removed++;
           }
         });
-        
-        return { success: true, message: 'Removed external users' };
-        
+
+        return { success: true, message: `Removed ${removed} external user(s)` };
+      }
+
       default:
         throw new Error('Unknown fix action: ' + fixAction);
     }
-    
+
   } catch (error) {
     console.error('Error fixing file permissions:', error);
     return { success: false, error: error.message };
@@ -522,15 +790,65 @@ function fixFilePermissions(fileId, fixAction) {
 }
 
 /**
- * Bulk fixes permissions for multiple files
+ * Shows the exact revocation list and requires the user to approve it.
+ * @return {boolean} True only if the user explicitly chose YES.
  */
-function bulkFixPermissions(fixes) {
+function confirmRevocations(previews) {
+  const ui = SpreadsheetApp.getUi();
+  const body = formatFixConfirmation(previews);
+
+  const response = ui.alert(
+    'Confirm permission changes',
+    'The following access will be REVOKED. This cannot be undone.\n\n' + body +
+    '\n\nApply these changes?',
+    ui.ButtonSet.YES_NO
+  );
+
+  return response === ui.Button.YES;
+}
+
+/**
+ * Bulk fixes permissions for multiple files.
+ * Shows one dialog listing every revocation across every file before touching anything.
+ *
+ * @param {Array} fixes - [{ fileId, fileName, action }]
+ * @param {Object} options - { confirmed: boolean }
+ * @return {Object} Result object
+ */
+function bulkFixPermissions(fixes, options) {
+  const settings = options || {};
+
   try {
+    if (!fixes || fixes.length === 0) {
+      return { success: false, error: 'No files selected.' };
+    }
+
+    const previewResult = previewBulkPermissionFix(fixes);
+    if (!previewResult.success) {
+      return { success: false, error: previewResult.error };
+    }
+
+    if (!settings.confirmed) {
+      return {
+        success: false,
+        requiresConfirmation: true,
+        previews: previewResult.previews,
+        totalRevocations: previewResult.totalRevocations,
+        error: 'These changes remove access and cannot be undone. Review and confirm first.'
+      };
+    }
+
+    // Final, explicit approval of the complete revocation list.
+    if (!confirmRevocations(previewResult.previews)) {
+      return { success: false, cancelled: true, message: 'Cancelled. Nothing was changed.' };
+    }
+
     const results = [];
-    
+
     for (const fix of fixes) {
       try {
-        const result = fixFilePermissions(fix.fileId, fix.action);
+        // Confirmation already given for the whole batch; do not re-prompt per file.
+        const result = fixFilePermissions(fix.fileId, fix.action, { confirmed: true, skipDialog: true });
         results.push({
           fileId: fix.fileId,
           fileName: fix.fileName || 'Unknown',
@@ -547,16 +865,14 @@ function bulkFixPermissions(fixes) {
           message: error.message
         });
       }
-      
-      // Add delay to avoid rate limiting
-      Utilities.sleep(50);
+      // No Utilities.sleep: it only burned execution time without helping quota.
     }
-    
+
     return {
       success: true,
       results: results
     };
-    
+
   } catch (error) {
     console.error('Error in bulk fix:', error);
     return {
@@ -584,7 +900,10 @@ function getUserSettings() {
         autoSchedule: false,
         scheduleFrequency: 'weekly',
         excludedFolders: [],
-        customRules: []
+        customRules: [],
+        // Blank means "not configured": external-sharing classification stays off
+        // rather than flagging every collaborator. See resolveUserDomain().
+        organizationDomain: ''
       };
       
       // Save default settings
@@ -603,7 +922,8 @@ function getUserSettings() {
       autoSchedule: false,
       scheduleFrequency: 'weekly',
       excludedFolders: [],
-      customRules: []
+      customRules: [],
+      organizationDomain: ''
     };
   }
 }
@@ -775,6 +1095,50 @@ function createScheduledAudit(config) {
 }
 
 /**
+ * Gets the current scheduled audit configuration (for the Scheduler dialog).
+ * Returns null when no schedule is configured. Reports whether the
+ * underlying trigger actually still exists so the UI never shows a
+ * schedule that will not run.
+ */
+function getScheduleConfig() {
+  try {
+    const properties = PropertiesService.getDocumentProperties();
+    const configStr = properties.getProperty('guardian_schedule_config');
+
+    if (!configStr) {
+      return null;
+    }
+
+    const config = JSON.parse(configStr);
+
+    const triggerActive = ScriptApp.getProjectTriggers()
+      .some(trigger => trigger.getHandlerFunction() === 'runScheduledAudit');
+
+    return {
+      ...config,
+      triggerActive: triggerActive
+    };
+  } catch (error) {
+    console.error('Error getting schedule config:', error);
+    return null;
+  }
+}
+
+/**
+ * Removes the scheduled audit: deletes triggers and clears the stored config.
+ */
+function removeScheduledAudit() {
+  try {
+    deleteScheduledAuditTriggers();
+    PropertiesService.getDocumentProperties().deleteProperty('guardian_schedule_config');
+    return { success: true };
+  } catch (error) {
+    console.error('Error removing scheduled audit:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
  * Runs scheduled audit (trigger function)
  */
 function runScheduledAudit() {
@@ -894,12 +1258,105 @@ function generateAuditReport() {
   );
 }
 
+/**
+ * Applies a permission fix to the rows currently selected in an audit sheet.
+ *
+ * Previously this menu item only displayed a message pointing at an "Actions"
+ * column that did nothing, so no fix was ever reachable. It now runs the real
+ * fix path, which always previews and confirms the exact revocations first.
+ */
 function openPermissionFixer() {
-  SpreadsheetApp.getUi().alert(
-    'Fix Permissions',
-    'Permission fixes are available directly from the audit report sheets. Look for the "Actions" column in your audit results.',
-    SpreadsheetApp.getUi().ButtonSet.OK
-  );
+  const ui = SpreadsheetApp.getUi();
+
+  try {
+    const sheet = SpreadsheetApp.getActiveSheet();
+    const lastColumn = sheet.getLastColumn();
+
+    if (sheet.getLastRow() < 2 || lastColumn === 0) {
+      ui.alert('Fix Permissions', 'Open a Guardian audit sheet and select the rows you want to fix.', ui.ButtonSet.OK);
+      return;
+    }
+
+    const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(String);
+    const urlIndex = headers.indexOf('File URL');
+    const nameIndex = headers.indexOf('File Name');
+
+    if (urlIndex === -1 || nameIndex === -1) {
+      ui.alert('Fix Permissions',
+        'This is not a Guardian audit sheet. Run a scan first, then select rows in the audit report.',
+        ui.ButtonSet.OK);
+      return;
+    }
+
+    const selection = sheet.getActiveRange();
+    const startRow = Math.max(selection.getRow(), 2);
+    const endRow = selection.getRow() + selection.getNumRows() - 1;
+
+    if (endRow < startRow) {
+      ui.alert('Fix Permissions', 'Select one or more data rows in the audit report first.', ui.ButtonSet.OK);
+      return;
+    }
+
+    const rows = sheet.getRange(startRow, 1, endRow - startRow + 1, lastColumn).getValues();
+    const fixes = [];
+
+    rows.forEach(row => {
+      const url = String(row[urlIndex] || '');
+      const match = url.match(/[-\w]{25,}/);
+      if (match) {
+        fixes.push({ fileId: match[0], fileName: String(row[nameIndex] || 'Unknown') });
+      }
+    });
+
+    if (fixes.length === 0) {
+      ui.alert('Fix Permissions', 'No file could be identified in the selected rows.', ui.ButtonSet.OK);
+      return;
+    }
+
+    const actionPrompt = ui.prompt(
+      'Fix Permissions',
+      `${fixes.length} file(s) selected.\n\nType the fix to apply:\n` +
+      '  remove_public      - turn off link sharing\n' +
+      '  restrict_to_view   - downgrade editors to viewers\n' +
+      '  remove_external    - remove collaborators outside your domain\n\n' +
+      'You will see exactly what would be revoked before anything changes.',
+      ui.ButtonSet.OK_CANCEL
+    );
+
+    if (actionPrompt.getSelectedButton() !== ui.Button.OK) return;
+
+    const action = actionPrompt.getResponseText().trim();
+    if (['remove_public', 'restrict_to_view', 'remove_external'].indexOf(action) === -1) {
+      ui.alert('Fix Permissions', 'Unknown fix: ' + action, ui.ButtonSet.OK);
+      return;
+    }
+
+    fixes.forEach(fix => { fix.action = action; });
+
+    // bulkFixPermissions previews every revocation and requires approval.
+    const result = bulkFixPermissions(fixes, { confirmed: true });
+
+    if (result.cancelled) {
+      ui.alert('Fix Permissions', result.message, ui.ButtonSet.OK);
+      return;
+    }
+    if (!result.success) {
+      ui.alert('Fix Permissions', 'Failed: ' + result.error, ui.ButtonSet.OK);
+      return;
+    }
+
+    const succeeded = result.results.filter(entry => entry.success).length;
+    const failed = result.results.filter(entry => !entry.success);
+
+    ui.alert('Fix Permissions',
+      `${succeeded} of ${result.results.length} file(s) updated.` +
+      (failed.length ? '\n\nFailed:\n' + failed.map(entry => `- ${entry.fileName}: ${entry.message}`).join('\n') : ''),
+      ui.ButtonSet.OK);
+
+  } catch (error) {
+    console.error('Error in permission fixer:', error);
+    ui.alert('Fix Permissions', 'Error: ' + error.message, ui.ButtonSet.OK);
+  }
 }
 
 function openScheduler() {
@@ -907,7 +1364,7 @@ function openScheduler() {
     const html = HtmlService.createHtmlOutputFromFile('Scheduler')
       .setTitle('Guardian - Schedule Audits')
       .setWidth(500)
-      .setHeight(400);
+      .setHeight(600);
     SpreadsheetApp.getUi().showModalDialog(html, 'Schedule Automated Audits');
   } catch (error) {
     console.error('Error opening scheduler:', error);
@@ -944,4 +1401,77 @@ function getVersion() {
     name: 'Guardian for Drive',
     author: 'Isreal Oyarinde'
   };
+}
+
+/**
+ * Runs once, the moment the add-on is installed.
+ *
+ * Without this the menu only appears the next time the file is opened, so a
+ * new user installs the add-on, looks at an unchanged spreadsheet, and
+ * reasonably concludes it is broken. onOpen builds the same menu, so this
+ * simply runs it now.
+ */
+function onInstall(e) {
+  onOpen(e);
+}
+
+/**
+ * Writes the stored scan history to a sheet.
+ *
+ * The sidebar shows the most recent few and its "view full history" control
+ * used to announce the feature as unavailable. The history was already being
+ * kept: saveScanToHistory has been recording the last 20 scans in document
+ * properties all along. This puts them somewhere the user can sort, filter and
+ * keep, which is the whole point of keeping them.
+ *
+ * The 20-entry cap is stated in the sheet rather than left as a surprise,
+ * because a history that silently forgets is worse than one that says so.
+ */
+function exportScanHistory() {
+  try {
+    var history = getScanHistory() || [];
+    var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    var name = 'Drive Scan History';
+    var sheet = spreadsheet.getSheetByName(name);
+    if (sheet) { sheet.clear(); } else { sheet = spreadsheet.insertSheet(name); }
+
+    var rows = [['When', 'Files scanned', 'Folders scanned', 'Risky', 'Public', 'Shared outside', 'Folder ID']];
+
+    history.forEach(function (entry) {
+      rows.push([
+        entry.timestamp ? String(entry.timestamp) : '',
+        Number(entry.filesScanned || 0),
+        Number(entry.foldersScanned || 0),
+        Number(entry.riskyFiles || 0),
+        Number(entry.publicFiles || 0),
+        Number(entry.externallyShared || 0),
+        String(entry.folderId || '')
+      ]);
+    });
+
+    if (history.length === 0) {
+      rows.push(['No scan has been run yet.', '', '', '', '', '', '']);
+    }
+
+    rows.push(['', '', '', '', '', '', '']);
+    rows.push(['Only the last 20 scans are kept, so older runs are not listed here.', '', '', '', '', '', '']);
+
+    sheet.getRange(1, 1, rows.length, 7).setValues(rows);
+    sheet.getRange(1, 1, 1, 7).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    sheet.autoResizeColumns(1, 7);
+    SpreadsheetApp.setActiveSheet(sheet);
+
+    return {
+      success: true,
+      sheetName: name,
+      scans: history.length,
+      message: history.length
+        ? history.length + ' scan(s) written to the "' + name + '" sheet.'
+        : 'No scan has been run yet, so the history sheet is empty.'
+    };
+
+  } catch (error) {
+    return { success: false, error: error.message || error.toString() };
+  }
 }

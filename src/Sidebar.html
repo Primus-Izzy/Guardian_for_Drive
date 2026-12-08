@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html>
 <head>
     <base target="_top">
@@ -596,11 +596,11 @@
             </div>
             <div class="section-content">
                 <div class="form-group">
-                    <label>Maximum Files to Scan</label>
+                    <label for="maxFiles">Maximum Files to Scan</label>
                     <select id="maxFiles">
                         <option value="100">100 files (Quick)</option>
                         <option value="500" selected>500 files (Recommended)</option>
-                        <option value="1000">1000 files (Comprehensive)</option>
+                        <option value="1000">1000 files (Complete)</option>
                         <option value="2000">2000 files (Deep Scan)</option>
                     </select>
                 </div>
@@ -841,8 +841,12 @@
                             createAuditSheet(result.files, sheetName);
                         }
                         
-                        showAlert(`Scan completed! Found ${result.riskyFiles} security issues. Check the audit sheet for details.`, 'success');
-                        
+                        const caveats = scanCaveatText(result);
+                        showAlert(
+                            `Scan completed! Found ${result.riskyFiles} security issues. Check the audit sheet for details.` +
+                            (caveats ? ' ' + caveats : ''),
+                            caveats ? 'warning' : 'success');
+
                         // Refresh history
                         setTimeout(refreshHistory, 1000);
                     } else {
@@ -886,7 +890,11 @@
                             createAuditSheet(result.files, 'Quick Security Scan');
                         }
                         
-                        showAlert(`Quick scan completed! Found ${result.riskyFiles} security issues.`, 'success');
+                        const quickCaveats = scanCaveatText(result);
+                        showAlert(
+                            `Quick scan completed! Found ${result.riskyFiles} security issues.` +
+                            (quickCaveats ? ' ' + quickCaveats : ''),
+                            quickCaveats ? 'warning' : 'success');
                         setTimeout(refreshHistory, 1000);
                     } else {
                         updateProgress(0, 'Quick scan failed');
@@ -942,6 +950,28 @@
             
             resultsDiv.classList.remove('hidden');
             resultsDiv.classList.add('fade-in');
+
+        }
+
+        // Never let a partial scan or a disabled check pass as a clean bill of health.
+        function scanCaveatText(result) {
+            const notes = [];
+
+            if (result.domainClassificationAvailable === false && result.domainNotice) {
+                notes.push(result.domainNotice);
+            }
+            if (result.truncated) {
+                let message = 'This scan did NOT cover everything: ' + (result.truncationReason || 'it stopped early.') +
+                    ' Scanned ' + (result.filesScanned || 0) + ' file(s) across ' +
+                    (result.foldersScanned || 0) + ' folder(s), folder depth limit ' + (result.maxDepth || '') + '.';
+                if (result.pendingFolderIds && result.pendingFolderIds.length) {
+                    message += ' ' + result.pendingFolderIds.length +
+                        ' folder(s) were never reached — scan them individually to finish the audit.';
+                }
+                notes.push(message);
+            }
+
+            return notes.join(' ');
         }
 
         function createAuditSheet(files, sheetName) {
@@ -988,8 +1018,8 @@
                     <div class="history-item">
                         <div class="history-date">${date}</div>
                         <div class="history-stats">
-                            ${scan.filesScanned} files • ${scan.riskyFiles} risks • 
-                            ${scan.publicFiles} public • ${scan.externallyShared} external
+                            ${escapeHtml(scan.filesScanned)} files • ${escapeHtml(scan.riskyFiles)} risks • 
+                            ${escapeHtml(scan.publicFiles)} public • ${escapeHtml(scan.externallyShared)} external
                         </div>
                     </div>
                 `;
@@ -1003,8 +1033,18 @@
         }
 
         function viewHistory() {
-            // Open full history in a modal or new sheet
-            showAlert('Full scan history feature coming soon!', 'info');
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (!result || result.success === false) {
+                        showAlert(String((result && result.error) || 'The history could not be written.'), 'error');
+                        return;
+                    }
+                    showAlert(result.message, 'success');
+                })
+                .withFailureHandler(function(error) {
+                    showAlert('Could not open the history: ' + error.message, 'error');
+                })
+                .exportScanHistory();
         }
 
         // Integration functions
@@ -1048,10 +1088,10 @@
         }
 
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+      return String(text == null ? '' : text).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
     </script>
 </body>
 </html>

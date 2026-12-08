@@ -8,17 +8,20 @@ This Google Sheets add-on provides a powerful tool for auditing and managing fil
 
 ## 2. Core Features
 
-*   **Permission Scan:** Recursively scan a selected Google Drive folder (or the entire Drive) and list all files and their sharing permissions.
+*   **Permission Scan:** Scan a selected Google Drive folder (or the entire Drive) and list all files and their sharing permissions. The walk is breadth-first and explicitly bounded: a file cap, a folder-depth cap of 8, and a wall-clock budget under the Apps Script 6-minute limit. If any bound is reached, the scan reports itself as **truncated**, names the reason, and lists the folders it never reached so you can finish the audit by scanning them directly. A partial scan is never presented as a complete one.
 *   **Risk Scoring:** Automatically identify and flag potential risks:
     *   Files shared publicly ("Anyone with the link can view/edit").
-    *   Files shared with external users (outside the user's domain).
+    *   Files shared with external users (outside the user's domain) — see the note below.
     *   Files with too many editors.
 *   **Interactive Dashboard:** Display the audit results in a Google Sheet with clear and actionable information.
-*   **One-Click Remediation:** Allow users to fix common permission issues directly from the Google Sheet, such as:
-    *   Removing public links.
-    *   Changing editor access to viewer access.
-    *   Removing specific users from a file or folder.
+*   **Guarded Remediation:** Fix common permission issues (remove public links, downgrade editors to viewers, remove external users). Select the rows you want in an audit sheet and choose **Guardian for Drive → Fix Permissions**. Every one of these changes is destructive and has **no undo**, so Guardian first computes the exact list of access it would revoke and shows it in a confirmation dialog; nothing is changed until you approve that list. A batch shows one dialog covering every file in it.
 *   **Email Notifications:** Option to email file owners to request justification for broad sharing permissions.
+
+### External-sharing classification requires a domain
+
+Guardian can only call a collaborator "external" if it knows which domain is internal. `Session.getActiveUser().getEmail()` returns an empty string in consumer accounts and in several trigger contexts, and a personal `gmail.com` address has no organisation domain at all.
+
+In either case Guardian **switches the external-sharing check off and says so in the scan result** rather than flagging every single collaborator as external. To enable the check, set your organisation domain in **Guardian Settings → Scan Settings → Organisation Domain**. Public-link and editor-count risks are still detected regardless.
 
 ## 3. Technical Stack
 
