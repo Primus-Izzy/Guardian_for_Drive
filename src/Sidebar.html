@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian - Security Scanner</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #202124;
+            background-color: #fafafa;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #d93025 0%, #ea4335 100%);
+            color: white;
+            padding: 16px;
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .header .icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            background: white;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #d93025;
+            font-weight: bold;
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 100%;
+        }
+
+        .section {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section-header {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-content {
+            padding: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #3c4043;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 1px #1a73e8;
+        }
+
+        .button {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            min-height: 36px;
+        }
+
+        .button:hover {
+            background: #1557b0;
+        }
+
+        .button:disabled {
+            background: #f1f3f4;
+            color: #5f6368;
+            cursor: not-allowed;
+        }
+
+        .button.secondary {
+            background: white;
+            color: #1a73e8;
+            border: 1px solid #dadce0;
+        }
+
+        .button.secondary:hover {
+            background: #f8f9fa;
+        }
+
+        .button.danger {
+            background: #ea4335;
+        }
+
+        .button.danger:hover {
+            background: #d33b2c;
+        }
+
+        .button.success {
+            background: #34a853;
+        }
+
+        .button.success:hover {
+            background: #137333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .folder-list {
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .folder-item {
+            padding: 12px;
+            border-bottom: 1px solid #f1f3f4;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .folder-item:last-child {
+            border-bottom: none;
+        }
+
+        .folder-item:hover {
+            background: #f8f9fa;
+        }
+
+        .folder-item.selected {
+            background: #e8f0fe;
+            border-left: 3px solid #1a73e8;
+        }
+
+        .folder-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            color: #5f6368;
+        }
+
+        .folder-name {
+            font-weight: 500;
+            color: #202124;
+        }
+
+        .folder-path {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 2px;
+        }
+
+        .progress-section {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            background: #34a853;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 13px;
+            color: #5f6368;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .stat-number.high-risk {
+            color: #d93025;
+        }
+
+        .stat-number.medium-risk {
+            color: #f9ab00;
+        }
+
+        .stat-number.low-risk {
+            color: #34a853;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #5f6368;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .alert.success {
+            background: #e8f5e8;
+            border: 1px solid #c3e6c3;
+            color: #137333;
+        }
+
+        .alert.error {
+            background: #fce8e6;
+            border: 1px solid #f9ab00;
+            color: #d93025;
+        }
+
+        .alert.info {
+            background: #e8f0fe;
+            border: 1px solid #aecbfa;
+            color: #1a73e8;
+        }
+
+        .alert.warning {
+            background: #fef7e0;
+            border: 1px solid #fdd663;
+            color: #e8710a;
+        }
+
+        .scan-options {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .scan-options h4 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #202124;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .checkbox-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .risk-legend {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .risk-legend h4 {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            font-weight: 500;
+            color: #202124;
+        }
+
+        .risk-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        .risk-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .risk-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .risk-dot.high {
+            background: #d93025;
+        }
+
+        .risk-dot.medium {
+            background: #f9ab00;
+        }
+
+        .risk-dot.low {
+            background: #34a853;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #f1f3f4;
+            border-top: 2px solid #1a73e8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .scan-history {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-bottom: 1px solid #f1f3f4;
+            font-size: 13px;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-date {
+            font-weight: 500;
+            color: #202124;
+            margin-bottom: 4px;
+        }
+
+        .history-stats {
+            color: #5f6368;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #5f6368;
+        }
+
+        .empty-state .icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            background: #f1f3f4;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .quick-action {
+            padding: 12px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: #5f6368;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .quick-action:hover {
+            border-color: #1a73e8;
+            color: #1a73e8;
+            background: #f8f9ff;
+        }
+
+        .quick-action .icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><span class="icon">🛡️</span>Security Scanner</h1>
+    </div>
+
+    <div class="container">
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <div class="quick-action" onclick="runQuickScan()">
+                <span class="icon">⚡</span>
+                <span>Quick Scan</span>
+            </div>
+            <div class="quick-action" onclick="openSettings()">
+                <span class="icon">⚙️</span>
+                <span>Settings</span>
+            </div>
+            <div class="quick-action" onclick="openScheduler()">
+                <span class="icon">⏰</span>
+                <span>Schedule</span>
+            </div>
+            <div class="quick-action" onclick="viewHistory()">
+                <span class="icon">📊</span>
+                <span>History</span>
+            </div>
+        </div>
+
+        <!-- Risk Level Legend -->
+        <div class="risk-legend">
+            <h4>🎯 Risk Levels</h4>
+            <div class="risk-item">
+                <div class="risk-dot high"></div>
+                <span>High: Public files, major security risks</span>
+            </div>
+            <div class="risk-item">
+                <div class="risk-dot medium"></div>
+                <span>Medium: External sharing, too many editors</span>
+            </div>
+            <div class="risk-item">
+                <div class="risk-dot low"></div>
+                <span>Low: Large sharing scope, minor issues</span>
+            </div>
+        </div>
+
+        <!-- Folder Selection -->
+        <div class="section">
+            <div class="section-header">
+                <span>📁 Select Folder to Scan</span>
+                <button class="button secondary" onclick="refreshFolders()">Refresh</button>
+            </div>
+            <div class="section-content">
+                <div id="folderList" class="folder-list">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <div>Loading folders...</div>
+                    </div>
+                </div>
+                <div class="help-text">
+                    💡 Select a folder to scan, or choose "My Drive (Root)" to scan all your files.
+                    Large folders may take longer to scan.
+                </div>
+            </div>
+        </div>
+
+        <!-- Scan Options -->
+        <div class="section">
+            <div class="section-header">
+                <span>⚙️ Scan Options</span>
+            </div>
+            <div class="section-content">
+                <div class="form-group">
+                    <label>Maximum Files to Scan</label>
+                    <select id="maxFiles">
+                        <option value="100">100 files (Quick)</option>
+                        <option value="500" selected>500 files (Recommended)</option>
+                        <option value="1000">1000 files (Comprehensive)</option>
+                        <option value="2000">2000 files (Deep Scan)</option>
+                    </select>
+                </div>
+
+                <div class="scan-options">
+                    <h4>🔍 Analysis Options</h4>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="includeShared" checked>
+                        <label for="includeShared">Include shared files</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="riskAnalysis" checked>
+                        <label for="riskAnalysis">Perform risk analysis</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="detailedReport">
+                        <label for="detailedReport">Generate detailed report</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scan Progress -->
+        <div class="progress-section" id="progressSection">
+            <h4>🔄 Scanning Progress</h4>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">Initializing scan...</div>
+            
+            <div id="scanResults" class="stats-grid hidden">
+                <div class="stat-card">
+                    <div class="stat-number high-risk" id="highRiskCount">0</div>
+                    <div class="stat-label">High Risk</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number medium-risk" id="mediumRiskCount">0</div>
+                    <div class="stat-label">Medium Risk</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="publicCount">0</div>
+                    <div class="stat-label">Public Files</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="externalCount">0</div>
+                    <div class="stat-label">External Sharing</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="section">
+            <div class="section-header">
+                <span>🚀 Actions</span>
+            </div>
+            <div class="section-content">
+                <div class="button-group">
+                    <button class="button success" onclick="startSecurityScan()" id="scanBtn" disabled>
+                        Start Security Scan
+                    </button>
+                    <button class="button secondary" onclick="runQuickScan()">
+                        Quick Scan (100 files)
+                    </button>
+                </div>
+
+                <div class="help-text">
+                    💡 <strong>Tips:</strong><br>
+                    • Start with a quick scan to get familiar with the tool<br>
+                    • Review the audit report sheet after scanning<br>
+                    • Use the "Actions" column in reports to fix issues<br>
+                    • Schedule regular scans for ongoing security monitoring
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Scan History -->
+        <div class="section">
+            <div class="section-header">
+                <span>📋 Recent Scans</span>
+                <button class="button secondary" onclick="refreshHistory()">Refresh</button>
+            </div>
+            <div class="section-content">
+                <div class="scan-history" id="scanHistory">
+                    <div class="empty-state">
+                        <div class="icon">📊</div>
+                        <div>No scan history yet</div>
+                        <div style="font-size: 12px; margin-top: 8px;">Run your first security scan to see results here</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div id="loadingText">Loading...</div>
+    </div>
+
+    <script>
+        // Global variables
+        let selectedFolder = null;
+        let folders = [];
+        let scanInProgress = false;
+
+        // Initialize the sidebar
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSidebar();
+        });
+
+        function initializeSidebar() {
+            loadDriveFolders();
+            loadScanHistory();
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            // No additional event listeners needed for now
+        }
+
+        function loadDriveFolders() {
+            const folderList = document.getElementById('folderList');
+            folderList.innerHTML = '<div class="loading"><div class="spinner"></div><div>Loading folders...</div></div>';
+
+            google.script.run
+                .withSuccessHandler(function(folderData) {
+                    folders = folderData;
+                    displayFolders(folderData);
+                    
+                    // Auto-select root folder
+                    if (folderData.length > 0) {
+                        selectFolder(folderData[0].id);
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading folders:', error);
+                    folderList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">❌</div>
+                            <div>Error loading folders</div>
+                            <div style="font-size: 12px; margin-top: 8px;">Please check permissions and try again</div>
+                        </div>
+                    `;
+                })
+                .getDriveFolders();
+        }
+
+        function displayFolders(folderData) {
+            const folderList = document.getElementById('folderList');
+            
+            if (!folderData || folderData.length === 0) {
+                folderList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📁</div>
+                        <div>No folders found</div>
+                        <div style="font-size: 12px; margin-top: 8px;">Check your Drive permissions</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            folderData.forEach(folder => {
+                html += `
+                    <div class="folder-item" data-folder-id="${folder.id}" onclick="selectFolder('${folder.id}')">
+                        <div class="folder-icon">📁</div>
+                        <div>
+                            <div class="folder-name">${escapeHtml(folder.name)}</div>
+                            <div class="folder-path">${escapeHtml(folder.path)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            folderList.innerHTML = html;
+        }
+
+        function selectFolder(folderId) {
+            // Update UI
+            document.querySelectorAll('.folder-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            document.querySelector(`[data-folder-id="${folderId}"]`).classList.add('selected');
+            
+            // Update selected folder
+            selectedFolder = folders.find(f => f.id === folderId);
+            
+            // Enable scan button
+            document.getElementById('scanBtn').disabled = false;
+            
+            showAlert(`Selected folder: ${selectedFolder.name}`, 'info');
+        }
+
+        function refreshFolders() {
+            loadDriveFolders();
+            showAlert('Refreshing folder list...', 'info');
+        }
+
+        function startSecurityScan() {
+            if (!selectedFolder || scanInProgress) {
+                showAlert('Please select a folder first', 'error');
+                return;
+            }
+
+            scanInProgress = true;
+            document.getElementById('scanBtn').disabled = true;
+            document.getElementById('progressSection').style.display = 'block';
+            
+            const maxFiles = parseInt(document.getElementById('maxFiles').value);
+            const includeShared = document.getElementById('includeShared').checked;
+            const riskAnalysis = document.getElementById('riskAnalysis').checked;
+            const detailedReport = document.getElementById('detailedReport').checked;
+            
+            const options = {
+                maxFiles: maxFiles,
+                includeShared: includeShared,
+                riskAnalysis: riskAnalysis
+            };
+
+            showAlert('Starting security scan...', 'info');
+            updateProgress(10, 'Initializing scan...');
+            
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    scanInProgress = false;
+                    document.getElementById('scanBtn').disabled = false;
+                    
+                    if (result.success) {
+                        updateProgress(100, 'Scan completed successfully!');
+                        displayScanResults(result);
+                        
+                        // Create audit sheet
+                        if (result.files && result.files.length > 0) {
+                            const sheetName = detailedReport ? 
+                                `Detailed Security Audit ${new Date().toLocaleDateString()}` :
+                                `Security Scan ${new Date().toLocaleDateString()}`;
+                            
+                            createAuditSheet(result.files, sheetName);
+                        }
+                        
+                        showAlert(`Scan completed! Found ${result.riskyFiles} security issues. Check the audit sheet for details.`, 'success');
+                        
+                        // Refresh history
+                        setTimeout(refreshHistory, 1000);
+                    } else {
+                        updateProgress(0, 'Scan failed');
+                        showAlert('Error during scan: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    scanInProgress = false;
+                    document.getElementById('scanBtn').disabled = false;
+                    updateProgress(0, 'Scan failed');
+                    console.error('Error during scan:', error);
+                    showAlert('Error during security scan', 'error');
+                })
+                .scanDriveFolder(selectedFolder.id, options);
+
+            // Simulate progress updates
+            simulateScanProgress();
+        }
+
+        function runQuickScan() {
+            const quickOptions = {
+                maxFiles: 100,
+                includeShared: true,
+                riskAnalysis: true
+            };
+
+            scanInProgress = true;
+            document.getElementById('progressSection').style.display = 'block';
+            updateProgress(20, 'Running quick scan...');
+            
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    scanInProgress = false;
+                    
+                    if (result.success) {
+                        updateProgress(100, 'Quick scan completed!');
+                        displayScanResults(result);
+                        
+                        if (result.files && result.files.length > 0) {
+                            createAuditSheet(result.files, 'Quick Security Scan');
+                        }
+                        
+                        showAlert(`Quick scan completed! Found ${result.riskyFiles} security issues.`, 'success');
+                        setTimeout(refreshHistory, 1000);
+                    } else {
+                        updateProgress(0, 'Quick scan failed');
+                        showAlert('Error during quick scan: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    scanInProgress = false;
+                    updateProgress(0, 'Quick scan failed');
+                    console.error('Error during quick scan:', error);
+                    showAlert('Error during quick scan', 'error');
+                })
+                .scanDriveFolder('root', quickOptions);
+        }
+
+        function simulateScanProgress() {
+            let progress = 10;
+            const progressTexts = [
+                'Scanning files and folders...',
+                'Analyzing permissions...',
+                'Identifying security risks...',
+                'Processing results...',
+                'Generating report...'
+            ];
+            
+            const interval = setInterval(() => {
+                if (progress < 90 && scanInProgress) {
+                    progress += Math.random() * 15;
+                    const textIndex = Math.floor((progress / 100) * progressTexts.length);
+                    updateProgress(progress, progressTexts[Math.min(textIndex, progressTexts.length - 1)]);
+                } else {
+                    clearInterval(interval);
+                }
+            }, 1000);
+        }
+
+        function updateProgress(percentage, text) {
+            document.getElementById('progressFill').style.width = Math.min(percentage, 100) + '%';
+            document.getElementById('progressText').textContent = text;
+        }
+
+        function displayScanResults(result) {
+            const resultsDiv = document.getElementById('scanResults');
+            
+            // Count risk levels
+            const highRisk = result.files ? result.files.filter(f => f.riskLevel === 'HIGH').length : 0;
+            const mediumRisk = result.files ? result.files.filter(f => f.riskLevel === 'MEDIUM').length : 0;
+            
+            document.getElementById('highRiskCount').textContent = highRisk;
+            document.getElementById('mediumRiskCount').textContent = mediumRisk;
+            document.getElementById('publicCount').textContent = result.publicFiles || 0;
+            document.getElementById('externalCount').textContent = result.externallyShared || 0;
+            
+            resultsDiv.classList.remove('hidden');
+            resultsDiv.classList.add('fade-in');
+        }
+
+        function createAuditSheet(files, sheetName) {
+            google.script.run
+                .withSuccessHandler(function(sheet) {
+                    showAlert(`Audit report created in sheet: "${sheetName}"`, 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error creating audit sheet:', error);
+                    showAlert('Error creating audit sheet', 'error');
+                })
+                .createAuditSheet(files, sheetName);
+        }
+
+        function loadScanHistory() {
+            google.script.run
+                .withSuccessHandler(function(history) {
+                    displayScanHistory(history);
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading scan history:', error);
+                })
+                .getScanHistory();
+        }
+
+        function displayScanHistory(history) {
+            const historyContainer = document.getElementById('scanHistory');
+            
+            if (!history || history.length === 0) {
+                historyContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📊</div>
+                        <div>No scan history yet</div>
+                        <div style="font-size: 12px; margin-top: 8px;">Run your first security scan to see results here</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            history.slice(0, 5).forEach(scan => {
+                const date = new Date(scan.timestamp).toLocaleString();
+                html += `
+                    <div class="history-item">
+                        <div class="history-date">${date}</div>
+                        <div class="history-stats">
+                            ${scan.filesScanned} files • ${scan.riskyFiles} risks • 
+                            ${scan.publicFiles} public • ${scan.externallyShared} external
+                        </div>
+                    </div>
+                `;
+            });
+            
+            historyContainer.innerHTML = html;
+        }
+
+        function refreshHistory() {
+            loadScanHistory();
+        }
+
+        function viewHistory() {
+            // Open full history in a modal or new sheet
+            showAlert('Full scan history feature coming soon!', 'info');
+        }
+
+        // Integration functions
+        function openSettings() {
+            google.script.run.openSettings();
+        }
+
+        function openScheduler() {
+            google.script.run.openScheduler();
+        }
+
+        function showAlert(message, type) {
+            // Remove existing alerts
+            document.querySelectorAll('.alert').forEach(el => el.remove());
+            
+            const alert = document.createElement('div');
+            alert.className = `alert ${type}`;
+            alert.innerHTML = `
+                <span>${getAlertIcon(type)}</span>
+                <span>${escapeHtml(message)}</span>
+            `;
+            
+            document.querySelector('.container').insertBefore(alert, document.querySelector('.container').firstChild);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        function getAlertIcon(type) {
+            const icons = {
+                success: '✅',
+                error: '❌',
+                info: 'ℹ️',
+                warning: '⚠️'
+            };
+            return icons[type] || 'ℹ️';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
